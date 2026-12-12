@@ -10,6 +10,7 @@ import 'core/ui/app_theme.dart';
 import 'core/ui/app_type.dart';
 import 'core/ui/kit/common_widgets.dart';
 import 'core/ui/kit/navigation.dart';
+import 'core/ui/pingan_image.dart';
 import 'features/pacman/data/settings_store.dart';
 import 'features/pacman/domain/maze_game.dart';
 import 'features/pacman/ui/game_page.dart';
@@ -17,6 +18,7 @@ import 'features/pacman/ui/maze_painter.dart';
 import 'features/quiz/data/quiz_store.dart';
 import 'features/quiz/domain/bank.dart';
 import 'features/quiz/ui/home_page.dart';
+import 'features/rhythm/ui/song_selection_page.dart';
 import 'features/tetris/domain/tetris_game.dart';
 import 'features/tetris/ui/tetris_page.dart';
 import 'features/tetris/ui/tetris_painter.dart';
@@ -89,6 +91,16 @@ class _GamesHomePageState extends State<GamesHomePage> {
     );
   }
 
+  Future<void> _startRhythm() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            SongSelectionPage(showSkeleton: _settings?.showSkeleton ?? true),
+      ),
+    );
+  }
+
   Future<void> _start() async {
     final settings = _settings;
     if (settings == null) return;
@@ -122,6 +134,14 @@ class _GamesHomePageState extends State<GamesHomePage> {
   List<_GameEntry> _entries() {
     final settings = _settings;
     return [
+      _GameEntry(
+        background: const Color(0xFFFFF3E6),
+        title: '跟著音樂動一動',
+        description: '跟著歌舉手拍手',
+        time: '約 2 分鐘',
+        picture: (height) => _MusicPicture(height: height),
+        onTap: _startRhythm,
+      ),
       _GameEntry(
         background: const Color(0xFFF3F7F1),
         title: '快問快答',
@@ -492,6 +512,45 @@ class _FitBlock extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.topLeft,
       child: SizedBox(width: box.maxWidth, child: child),
+    ),
+  );
+}
+
+class _MusicPicture extends StatelessWidget {
+  const _MusicPicture({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomCenter,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: height * 0.12),
+            child: Icon(
+              Icons.music_note,
+              size: height * 0.2,
+              color: kPersimmon,
+            ),
+          ),
+          SizedBox(width: height * 0.04),
+          PinganImage(look: PinganLook.wave, height: height * 0.92),
+          SizedBox(width: height * 0.04),
+          Padding(
+            padding: EdgeInsets.only(top: height * 0.3),
+            child: Icon(
+              Icons.music_note,
+              size: height * 0.14,
+              color: kPersimmon,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

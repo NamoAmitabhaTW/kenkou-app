@@ -45,6 +45,9 @@ flutter:
     enable-swift-package-manager: false
 
   assets:
+    - assets/music/
+    - assets/music/voice/
+
     - assets/kenkou/voice/
 
     - assets/kenkou/demo/

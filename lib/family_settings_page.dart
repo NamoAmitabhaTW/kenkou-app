@@ -181,6 +181,11 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
       ]),
       _Group(icon: Icons.videogame_asset, title: '小遊戲', rows: [
         _Row(
+          title: '跟著音樂動一動',
+          value: games == null ? null : (games.showSkeleton ? '顯示骨架線' : '不顯示骨架線'),
+          onTap: () => _openGames(showRhythmSettingsSheet),
+        ),
+        _Row(
           title: '快問快答',
           value: bank == null
               ? null

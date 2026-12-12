@@ -1,0 +1,157 @@
+{
+  "id": "warmup",
+  "title": "暖身動作",
+  "music": "assets/music/warmup_bgm.m4a",
+  "duration": 95.583,
+  "generation": {
+    "estimated": false,
+    "estimatedClips": [],
+    "estimateRule": "每個中文字 0.3 秒＋0.3 秒；v09 固定 5 秒"
+  },
+  "voices": [
+    {
+      "at": 3.0,
+      "clip": "v01",
+      "duration": 2.973
+    },
+    {
+      "at": 6.273,
+      "clip": "v02",
+      "duration": 5.039
+    },
+    {
+      "at": 11.612,
+      "clip": "v03",
+      "duration": 4.621
+    },
+    {
+      "at": 19.533,
+      "clip": "v04",
+      "duration": 4.273
+    },
+    {
+      "at": 26.106,
+      "clip": "v03",
+      "duration": 4.621
+    },
+    {
+      "at": 34.027,
+      "clip": "v04",
+      "duration": 4.273
+    },
+    {
+      "at": 40.6,
+      "clip": "v05",
+      "duration": 3.971
+    },
+    {
+      "at": 44.871,
+      "clip": "v09",
+      "duration": 4.83
+    },
+    {
+      "at": 50.001,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 53.718,
+      "clip": "v06",
+      "duration": 2.09
+    },
+    {
+      "at": 56.108,
+      "clip": "v09",
+      "duration": 4.83
+    },
+    {
+      "at": 61.238,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 64.955,
+      "clip": "v07",
+      "duration": 2.578
+    },
+    {
+      "at": 67.833,
+      "clip": "v09",
+      "duration": 4.83
+    },
+    {
+      "at": 72.963,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 76.68,
+      "clip": "v08",
+      "duration": 2.369
+    },
+    {
+      "at": 79.349,
+      "clip": "v09",
+      "duration": 4.83
+    },
+    {
+      "at": 84.479,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 88.196,
+      "clip": "v12",
+      "duration": 4.087,
+      "show": "暖身做完了，平平安安"
+    }
+  ],
+  "cues": [
+    {
+      "move": "shrug",
+      "start": 11.612,
+      "end": 19.533,
+      "kind": "once",
+      "text": "吸氣，肩膀往上提"
+    },
+    {
+      "move": "shrug",
+      "start": 26.106,
+      "end": 34.027,
+      "kind": "once",
+      "text": "吸氣，肩膀往上提"
+    },
+    {
+      "move": "headUp",
+      "start": 40.6,
+      "end": 50.001,
+      "kind": "hold",
+      "holdSeconds": 2,
+      "text": "慢慢抬頭往上看，不用抬太高"
+    },
+    {
+      "move": "headDown",
+      "start": 53.718,
+      "end": 61.238,
+      "kind": "hold",
+      "holdSeconds": 2,
+      "text": "慢慢低頭往下看"
+    },
+    {
+      "move": "turnRight",
+      "start": 64.955,
+      "end": 72.963,
+      "kind": "hold",
+      "holdSeconds": 2,
+      "text": "慢慢轉頭看右邊"
+    },
+    {
+      "move": "turnLeft",
+      "start": 76.68,
+      "end": 84.479,
+      "kind": "hold",
+      "holdSeconds": 2,
+      "text": "慢慢轉頭看左邊"
+    }
+  ]
+}

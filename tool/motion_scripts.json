@@ -1,0 +1,71 @@
+[
+  {
+    "id": "warmup",
+    "title": "暖身動作",
+    "intro": 3,
+    "outro": 3,
+    "steps": [
+      {"clips": ["v01"]},
+      {"clips": ["v02"]},
+      {"clips": ["v03"], "wait": 3, "move": "shrug", "kind": "once"},
+      {"clips": ["v04"], "wait": 2},
+      {"clips": ["v03"], "wait": 3, "move": "shrug", "kind": "once"},
+      {"clips": ["v04"], "wait": 2},
+      {"clips": ["v05", "v09"], "move": "headUp", "kind": "hold", "holdSeconds": 2},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v06", "v09"], "move": "headDown", "kind": "hold", "holdSeconds": 2},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v07", "v09"], "move": "turnRight", "kind": "hold", "holdSeconds": 2},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v08", "v09"], "move": "turnLeft", "kind": "hold", "holdSeconds": 2},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v12"], "show": "暖身做完了，平平安安"}
+    ]
+  },
+  {
+    "id": "move1",
+    "title": "動一動①",
+    "intro": 3,
+    "outro": 3,
+    "steps": [
+      {"clips": ["v13"]},
+      {"clips": ["v14"], "wait": 4, "move": "raiseLeft", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v15"], "wait": 4, "move": "raiseRight", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v17"], "wait": 4, "move": "armsOpen", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v18"], "wait": 3, "move": "clap", "kind": "count", "count": 2},
+      {"clips": ["v19"], "wait": 4, "move": "raiseBoth", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v17"], "wait": 4, "move": "armsOpen", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v18"], "wait": 3, "move": "clap", "kind": "count", "count": 2, "rate": 1.25},
+      {"clips": ["v23"], "show": "平平安安一級棒"}
+    ]
+  },
+  {
+    "id": "move2",
+    "title": "動一動②",
+    "intro": 3,
+    "outro": 3,
+    "steps": [
+      {"clips": ["v13"]},
+      {"clips": ["v20"], "wait": 4, "move": "handsOnShoulders", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v21"], "wait": 5, "move": "leanLeft", "kind": "once"},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v22"], "wait": 5, "move": "leanRight", "kind": "once"},
+      {"clips": ["v10"], "wait": 2},
+      {"clips": ["v18"], "wait": 3, "move": "clap", "kind": "count", "count": 2},
+      {"clips": ["v20"], "wait": 4, "move": "handsOnShoulders", "kind": "once"},
+      {"clips": ["v17"], "wait": 4, "move": "armsOpen", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v20"], "wait": 4, "move": "handsOnShoulders", "kind": "once"},
+      {"clips": ["v17"], "wait": 4, "move": "armsOpen", "kind": "once"},
+      {"clips": ["v16"], "wait": 2},
+      {"clips": ["v18"], "wait": 3, "move": "clap", "kind": "count", "count": 2, "rate": 1.25},
+      {"clips": ["v23"], "show": "平平安安一級棒"}
+    ]
+  }
+]
