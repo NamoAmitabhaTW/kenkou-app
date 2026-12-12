@@ -5,6 +5,7 @@ import 'core/ui/app_theme.dart';
 import 'core/ui/kit/navigation.dart';
 import 'family_settings_page.dart';
 import 'features/kenkou/ui/home_page.dart';
+import 'features/live_chat/ui/live_chat_home_page.dart';
 import 'features/records/ui/records_page.dart';
 import 'games_home_page.dart';
 
@@ -36,12 +37,16 @@ class HomeShell extends StatefulWidget {
         selectedIcon: Icons.videogame_asset,
         label: '小遊戲'),
     NavItem(
+        icon: Icons.auto_awesome_outlined,
+        selectedIcon: Icons.auto_awesome,
+        label: '玩AI'),
+    NavItem(
         icon: Icons.calendar_month_outlined,
         selectedIcon: Icons.calendar_month,
         label: '紀錄'),
   ];
 
-  static const recordsTab = 2;
+  static const recordsTab = 3;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -78,6 +83,7 @@ class _HomeShellState extends State<HomeShell> {
         child: switch (_tab) {
           0 => const KenkouHomePage(),
           1 => const GamesHomePage(),
+          2 => const LiveChatHomePage(),
           _ => const RecordsPage(),
         },
       ),

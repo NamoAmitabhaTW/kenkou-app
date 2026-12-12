@@ -1,0 +1,21 @@
+name: live_audio
+description: Microphone capture and speech playback in one native audio engine, so echo cancellation can remove the AI's own voice (iOS AVAudioEngine / Android voice communication).
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.9.2
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: tw.aarontsai.live_audio
+        pluginClass: LiveAudioPlugin
+      ios:
+        pluginClass: LiveAudioPlugin

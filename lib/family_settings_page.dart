@@ -16,6 +16,10 @@ import 'core/ui/scroll_more_hint.dart';
 import 'features/kenkou/data/settings_store.dart';
 import 'features/kenkou/domain/settings.dart';
 import 'features/kenkou/ui/settings_sheet.dart';
+import 'features/live_chat/data/live_chat_settings_store.dart';
+import 'features/live_chat/data/treasure_bank_store.dart';
+import 'features/live_chat/ui/live_chat_settings_sheet.dart';
+import 'features/live_chat/ui/treasure_bank_page.dart';
 import 'features/pacman/data/settings_store.dart';
 import 'features/pacman/ui/settings_sheet.dart';
 import 'features/quiz/data/quiz_store.dart';
@@ -33,10 +37,14 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
   final _kenkouStore = const KenkouSettingsStore();
   final _gameStore = const GameSettingsStore();
   final _quizStore = QuizStore();
+  final _liveChatStore = const LiveChatSettingsStore();
+  final _treasureStore = TreasureBankStore();
 
   KenkouSettings? _kenkou;
   GameSettings? _games;
   QuizBank? _bank;
+  String? _elderName;
+  int? _treasures;
 
   @override
   void initState() {
@@ -59,11 +67,15 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
     final kenkou = await _kenkouStore.load();
     final games = await _gameStore.load();
     final bank = await _quizStore.load();
+    final liveChat = await _liveChatStore.load();
+    final treasures = await _treasureStore.load();
     if (!mounted) return;
     setState(() {
       _kenkou = kenkou;
       _games = games;
       _bank = bank;
+      _elderName = liveChat.elderName;
+      _treasures = treasures.items.length;
     });
   }
 
@@ -157,6 +169,19 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
     }
   }
 
+  Future<void> _openAi() async {
+    await showLiveChatSettingsSheet(context, store: _liveChatStore);
+    await _reload();
+  }
+
+  Future<void> _openTreasures() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => TreasureBankPage(store: _treasureStore)),
+    );
+    await _reload();
+  }
+
   Future<void> _openStuck() async {
     await showDialog<void>(context: context, builder: (_) => const _StuckAlbumDialog());
   }
@@ -207,6 +232,22 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
           onTap: () => _openGames(showTetrisSettingsSheet),
         ),
       ]),
+      _Group(icon: Icons.auto_awesome, title: '玩AI', rows: [
+        _Row(
+          title: '使用者的暱稱',
+          value: switch (_elderName) {
+            null => null,
+            '' => '還沒填',
+            final name => name,
+          },
+          onTap: _openAi,
+        ),
+        _Row(
+          title: '寶物題庫',
+          value: _treasures == null ? null : '$_treasures 個',
+          onTap: _openTreasures,
+        ),
+      ]),
       if (AlbumQueue.shared.status.value.stuck.toList() case final stuck when stuck.isNotEmpty)
         _Group(icon: Icons.calendar_month, title: '紀錄', rows: [
           _Row(title: '還有 ${_stuckWhat(stuck)}沒存到相簿', value: '再試一次或刪除', onTap: _openStuck),
@@ -251,9 +292,9 @@ class _FamilySettingsPageState extends State<FamilySettingsPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: Column(children: [groups[0]])),
+                    Expanded(child: Column(children: [groups[0], groups[2]])),
                     SizedBox(width: 24 * scale),
-                    Expanded(child: Column(children: [groups[1], ...groups.skip(2)])),
+                    Expanded(child: Column(children: [groups[1], ...groups.skip(3)])),
                   ],
                 ),
               ],
