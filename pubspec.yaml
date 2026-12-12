@@ -13,11 +13,9 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
-  # 專案內的 local plugin:MediaPipe Face Landmarker 的 iOS / Android 橋接
   face_mesh:
     path: packages/face_mesh
 
-  # 專案內的 local plugin:螢幕錄製(iOS ReplayKit / Android MediaProjection)
   screen_capture:
     path: packages/screen_capture
 
@@ -35,14 +33,14 @@ dev_dependencies:
 
   flutter_lints: ^5.0.0
 
-  # test/architecture_test.dart 用來正規化 import 路徑。
   path: ^1.9.0
 
 flutter:
   uses-material-design: true
+  config:
+    enable-swift-package-manager: false
 
   assets:
-    # 快問快答的預設題目,第一次讀題庫時由 QuizStore 複製進沙盒。
     - assets/quiz/seed1_image.jpg
     - assets/quiz/seed1_audio.m4a
     - assets/quiz/seed2_image.jpg
@@ -51,7 +49,6 @@ flutter:
     - assets/quiz/seed4_audio.m4a
     - assets/quiz/seed5_audio.m4a
 
-    # パタカラ 語音辨識用的 sherpa-onnx 德文串流 ASR 模型與熱詞,見 assets/asr/README.md。
     - assets/asr/de/encoder.onnx
     - assets/asr/de/decoder.onnx
     - assets/asr/de/joiner.onnx
