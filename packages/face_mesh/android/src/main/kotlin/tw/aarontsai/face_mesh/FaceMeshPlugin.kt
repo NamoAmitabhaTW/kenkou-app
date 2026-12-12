@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.view.Window
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
@@ -30,9 +32,21 @@ class FaceMeshPlugin :
     private var eventSink: EventChannel.EventSink? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var service: FaceLandmarkerService? = null
+    private var poseService: PoseLandmarkerService? = null
     private var running = false
+    private var poseScreenWindow: Window? = null
+    private var previousKeepScreenOn = false
 
-    private var detecting = false
+    private data class StartConfiguration(
+        val detect: Boolean = true,
+        val mode: String = "face",
+        val poseModel: String = "lite",
+        val numPoses: Int = 2,
+    )
+
+    private var configuration: StartConfiguration? = null
+    private var generation = 0L
+    private val pendingStarts = mutableListOf<MethodChannel.Result>()
 
     private var pendingPermission: ((Boolean) -> Unit)? = null
 
@@ -55,8 +69,20 @@ class FaceMeshPlugin :
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "start" -> {
-                val detect = call.argument<Boolean>("detect") ?: true
-                start(detect, result)
+                val configuration = StartConfiguration(
+                    detect = call.argument<Boolean>("detect") ?: true,
+                    mode = call.argument<String>("mode") ?: "face",
+                    poseModel = call.argument<String>("poseModel") ?: "lite",
+                    numPoses = call.argument<Int>("numPoses") ?: 2,
+                )
+                if (configuration.mode !in setOf("face", "pose") ||
+                    configuration.poseModel !in setOf("lite", "full") ||
+                    configuration.numPoses <= 0
+                ) {
+                    result.error("landmarker_failed", "mode、poseModel 或 numPoses 設定無效", null)
+                    return
+                }
+                start(configuration, result)
             }
             "stop" -> {
                 stop()
@@ -66,12 +92,12 @@ class FaceMeshPlugin :
         }
     }
 
-    private fun start(detect: Boolean, result: MethodChannel.Result) {
-        if (running && detecting == detect) {
-            result.success(null)
+    private fun start(configuration: StartConfiguration, result: MethodChannel.Result) {
+        if (this.configuration == configuration) {
+            if (running) result.success(null) else pendingStarts.add(result)
             return
         }
-        if (running) stop()
+        if (this.configuration != null) stop()
 
         val activity = activityBinding?.activity
         val owner = activity as? LifecycleOwner
@@ -80,49 +106,99 @@ class FaceMeshPlugin :
             return
         }
 
+        this.configuration = configuration
+        pendingStarts.add(result)
+        val token = ++generation
         requestCameraPermission(activity) { granted ->
+            if (token != generation) return@requestCameraPermission
             if (!granted) {
-                result.error("camera_failed", "使用者未授權相機權限", null)
+                failStart("camera_denied", "使用者未授權相機權限")
                 return@requestCameraPermission
             }
 
-            if (detect) {
-                val service = try {
-                    FaceLandmarkerService.create(activity)
+            if (configuration.detect) {
+                try {
+                    if (configuration.mode == "pose") {
+                        val service = PoseLandmarkerService.create(
+                            activity, configuration.poseModel, configuration.numPoses,
+                        )
+                        service.onResult = { frame -> emitPose(frame, token) }
+                        poseService = service
+                        CameraSession.onFrame = service::detect
+                    } else {
+                        val service = FaceLandmarkerService.create(activity)
+                        service.onResult = { frame -> emit(frame, token) }
+                        this.service = service
+                        CameraSession.onFrame = service::detect
+                    }
+                } catch (e: PoseLandmarkerService.ModelMissing) {
+                    failStart("no_model", "找不到 ${e.filename},請確認 assets 有被打包進去")
+                    return@requestCameraPermission
                 } catch (e: FaceLandmarkerService.ModelMissing) {
-                    result.error("no_model", "找不到 face_landmarker.task,請確認 assets 有被打包進去", null)
+                    failStart("no_model", "找不到 face_landmarker.task,請確認 assets 有被打包進去")
                     return@requestCameraPermission
                 } catch (e: Exception) {
-                    result.error("landmarker_failed", "MediaPipe FaceLandmarker 初始化失敗", e.message)
+                    val name = if (configuration.mode == "pose") "PoseLandmarker" else "FaceLandmarker"
+                    failStart("landmarker_failed", "MediaPipe $name 初始化失敗", e.message)
                     return@requestCameraPermission
                 }
-                service.onResult = ::emit
-                this.service = service
-                CameraSession.onFrame = service::detect
             } else {
                 CameraSession.onFrame = null
             }
 
-            CameraSession.start(activity, owner, analyze = detect) { error ->
+            CameraSession.start(activity, owner, analyze = configuration.detect) cameraCompletion@{ error ->
+                if (token != generation) return@cameraCompletion
                 if (error != null) {
-                    stop()
-                    result.error("camera_failed", error, null)
+                    failStart("camera_failed", error)
                 } else {
                     running = true
-                    detecting = detect
-                    result.success(null)
+                    if (configuration.mode == "pose") setPoseKeepsScreenOn(true)
+                    val results = pendingStarts.toList()
+                    pendingStarts.clear()
+                    results.forEach { it.success(null) }
                 }
             }
         }
     }
 
+    private fun failStart(code: String, message: String, details: Any? = null) {
+        val results = pendingStarts.toList()
+        pendingStarts.clear()
+        stop()
+        results.forEach { it.error(code, message, details) }
+    }
+
     private fun stop() {
+        generation++
         running = false
-        detecting = false
+        setPoseKeepsScreenOn(false)
+        configuration = null
         CameraSession.onFrame = null
         CameraSession.stop()
         service?.close()
         service = null
+        poseService?.close()
+        poseService = null
+        val results = pendingStarts.toList()
+        pendingStarts.clear()
+        results.forEach { it.error("camera_failed", "相機啟動已取消", null) }
+    }
+
+    private fun setPoseKeepsScreenOn(enabled: Boolean) {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (enabled) {
+            val window = activityBinding?.activity?.window ?: return
+            if (poseScreenWindow == null) {
+                poseScreenWindow = window
+                previousKeepScreenOn = window.attributes.flags and flag != 0
+            }
+            window.addFlags(flag)
+        } else {
+            val window = poseScreenWindow ?: return
+            if (previousKeepScreenOn) window.addFlags(flag) else window.clearFlags(flag)
+            poseScreenWindow = null
+        }
     }
 
     private fun requestCameraPermission(activity: Activity, completion: (Boolean) -> Unit) {
@@ -132,7 +208,7 @@ class FaceMeshPlugin :
             return
         }
         if (pendingPermission != null) {
-            completion(false)
+            pendingPermission = completion
             return
         }
         pendingPermission = completion
@@ -168,8 +244,9 @@ class FaceMeshPlugin :
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
         onAttachedToActivity(binding)
 
-    private fun emit(frame: FaceFrame?) {
+    private fun emit(frame: FaceFrame?, token: Long) {
         mainHandler.post {
+            if (token != generation) return@post
             val sink = eventSink ?: return@post
 
             if (frame == null) {
@@ -188,6 +265,24 @@ class FaceMeshPlugin :
                     "contour" to frame.contour,
                     "imageWidth" to frame.imageWidth,
                     "imageHeight" to frame.imageHeight,
+                )
+            )
+        }
+    }
+
+    private fun emitPose(frame: PoseFrame, token: Long) {
+        mainHandler.post {
+            if (token != generation) return@post
+            val sink = eventSink ?: return@post
+            sink.success(
+                mapOf(
+                    "kind" to "pose",
+                    "poseCount" to frame.poseCount,
+                    "landmarks" to frame.landmarks,
+                    "imageWidth" to frame.imageWidth,
+                    "imageHeight" to frame.imageHeight,
+                    "timestampMs" to frame.timestampMs,
+                    "inferenceMs" to frame.inferenceMs,
                 )
             )
         }

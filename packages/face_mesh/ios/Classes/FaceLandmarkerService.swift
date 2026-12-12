@@ -21,6 +21,7 @@ final class FaceLandmarkerService: NSObject {
 
     weak var delegate: FaceLandmarkerServiceDelegate?
     private var landmarker: FaceLandmarker?
+    private let detectionLock = NSLock()
 
     private static let mouthKeys: Set<String> = [
         "jawOpen", "jawForward", "jawLeft", "jawRight",
@@ -89,9 +90,19 @@ final class FaceLandmarkerService: NSObject {
             imageWidth = CVPixelBufferGetWidth(pixelBuffer)
             imageHeight = CVPixelBufferGetHeight(pixelBuffer)
         }
-        guard let landmarker = landmarker,
-              let image = try? MPImage(sampleBuffer: sampleBuffer) else { return }
+        guard let image = try? MPImage(sampleBuffer: sampleBuffer) else { return }
+        detectionLock.lock()
+        defer { detectionLock.unlock() }
+        guard let landmarker = landmarker else { return }
         try? landmarker.detectAsync(image: image, timestampInMilliseconds: timestampMs)
+    }
+
+    func close() {
+        detectionLock.lock()
+        let retired = landmarker
+        landmarker = nil
+        detectionLock.unlock()
+        LandmarkerRelease.later(retired)
     }
 }
 
