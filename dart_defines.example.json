@@ -1,0 +1,4 @@
+{
+  "APP_CHECK_DEBUG_TOKEN": "",
+  "STT_STREAM_URL": "wss://YOUR-SERVICE.a.run.app/stt"
+}
