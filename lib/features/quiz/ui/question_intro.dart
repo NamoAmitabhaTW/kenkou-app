@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/app_theme.dart';
 import '../../../core/ui/chinese_numerals.dart';
 
 class QuestionIntro extends StatefulWidget {
@@ -42,7 +43,7 @@ class _QuestionIntroState extends State<QuestionIntro>
     final characters = ['第', chineseNumeral(widget.index + 1), '題'];
 
     return ColoredBox(
-      color: Colors.black,
+      color: kPageBackground,
       child: Center(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -89,7 +90,7 @@ class _AnimatedCharacter extends StatelessWidget {
           style: const TextStyle(
             fontSize: 72,
             fontWeight: FontWeight.w900,
-            color: Colors.white,
+            color: kInk,
           ),
         ),
       ),

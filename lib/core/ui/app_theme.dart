@@ -60,9 +60,6 @@ const kCautionSoft = Color(0xFFFFF1C9);
 
 const kCameraCard = Color(0xE6FFFFFF);
 
-const kSurfaceDark = Color(0xFF1C1C1E);
-const kSurfaceDarkRaised = Color(0xFF2C2C2E);
-
 BoxDecoration panelDecoration({double radius = 16, Color color = kSurface}) =>
     BoxDecoration(
       color: color,

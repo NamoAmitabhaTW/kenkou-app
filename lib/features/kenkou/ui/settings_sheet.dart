@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/app_theme.dart';
 import '../../../core/ui/number_setting_row.dart';
 import '../domain/settings.dart';
 import '../data/settings_store.dart';
 
-enum KenkouMenuAction { recordings }
-
-Future<KenkouMenuAction?> showKenkouSettingsSheet(
+Future<void> showKenkouSettingsSheet(
   BuildContext context, {
   required KenkouSettings settings,
   required KenkouSettingsStore store,
 }) {
-  return showModalBottomSheet<KenkouMenuAction>(
+  return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -40,7 +39,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final s = _settings;
+    final settings = _settings;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -69,40 +68,39 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   icon: Icons.repeat,
                   label: '口唇、臉頰體操:',
                   unit: '組',
-                  value: s.faceReps,
+                  value: settings.faceReps,
                   min: kMinFaceReps,
                   max: kMaxFaceReps,
-                  onChanged: (v) => _update(s.copyWith(faceReps: v)),
+                  onChanged: (value) => _update(settings.copyWith(faceReps: value)),
                 ),
                 _SliderRow(
                   icon: Icons.hourglass_bottom,
                   label: '嘴型要維持',
-                  valueLabel: '${(s.holdMillis / 1000).toStringAsFixed(1)} 秒',
-                  value: s.holdMillis / 1000,
+                  valueLabel: '${(settings.holdMillis / 1000).toStringAsFixed(1)} 秒',
+                  value: settings.holdMillis / 1000,
                   min: 0.5,
                   max: 5,
                   divisions: 9,
-                  onChanged: (v) =>
-                      _update(s.copyWith(holdMillis: (v * 1000).round())),
+                  onChanged: (value) =>
+                      _update(settings.copyWith(holdMillis: (value * 1000).round())),
                 ),
                 NumberSettingRow(
                   icon: Icons.record_voice_over_outlined,
                   label: '發音體操 每個音:',
                   unit: '次',
-                  value: s.patakaReps,
+                  value: settings.patakaReps,
                   min: kMinPatakaReps,
                   max: kMaxPatakaReps,
-                  onChanged: (v) => _update(s.copyWith(patakaReps: v)),
+                  onChanged: (value) => _update(settings.copyWith(patakaReps: value)),
                 ),
-                const Divider(height: 24),
-                ListTile(
-                  leading: const Icon(Icons.video_library_outlined, size: 28),
-                  title: const Text('影片記錄', style: TextStyle(fontSize: 19)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      Navigator.pop(context, KenkouMenuAction.recordings),
+                _heading(context, '暖身動作'),
+                SwitchListTile(
+                  secondary: const Icon(Icons.accessibility_new, size: 28),
+                  title: const Text('顯示骨架線', style: TextStyle(fontSize: 19)),
+                  value: settings.showSkeleton,
+                  onChanged: (value) => _update(settings.copyWith(showSkeleton: value)),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: kSheetBottomGap),
               ],
             ),
           ),

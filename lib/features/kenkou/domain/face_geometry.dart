@@ -33,8 +33,8 @@ class FaceGeometry {
     return [
       for (final jaw in jaws.cast<Offset>())
         [
-          for (final t in const [0.1, 0.3, 0.5, 0.7])
-            Offset.lerp(jaw, chin, t)! + down,
+          for (final fraction in const [0.1, 0.3, 0.5, 0.7])
+            Offset.lerp(jaw, chin, fraction)! + down,
         ],
     ];
   }
@@ -46,8 +46,8 @@ class FaceGeometry {
     return chin + (chin - nose) * 0.15;
   }
 
-  static Offset _nearer(Offset from, Offset a, Offset b) =>
-      (a - from).distanceSquared <= (b - from).distanceSquared ? a : b;
+  static Offset _nearer(Offset from, Offset candidateA, Offset candidateB) =>
+      (candidateA - from).distanceSquared <= (candidateB - from).distanceSquared ? candidateA : candidateB;
 }
 
 class LipsClosedDetector {
@@ -56,9 +56,9 @@ class LipsClosedDetector {
   double _baseline = 0.008;
 
   void calibrate(List<FaceFrame> neutralFrames) {
-    final withFace = neutralFrames.where((f) => f.hasFace).toList();
+    final withFace = neutralFrames.where((frame) => frame.hasFace).toList();
     if (withFace.isEmpty) return;
-    _baseline = withFace.map((f) => f.mouthOpenRatio).reduce((a, b) => a + b) /
+    _baseline = withFace.map((frame) => frame.mouthOpenRatio).reduce((a, b) => a + b) /
         withFace.length;
   }
 

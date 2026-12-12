@@ -10,7 +10,7 @@ Future<bool> confirmDeleteQuestion(
       ? '${question.optionA} / ${question.optionB}'
       : '這題';
 
-  final ok = await showDialog<bool>(
+  final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('刪除這一題?',
@@ -32,5 +32,5 @@ Future<bool> confirmDeleteQuestion(
       ],
     ),
   );
-  return ok ?? false;
+  return confirmed ?? false;
 }

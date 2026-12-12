@@ -63,12 +63,12 @@ class FaceMarkerPainter extends CustomPainter {
     final side = this.side ?? FaceSide.left;
     final corner = FaceGeometry.mouthCornerOf(frame, side);
     if (corner == null) return;
-    final dir = side == FaceSide.left ? -1.0 : 1.0;
+    final direction = side == FaceSide.left ? -1.0 : 1.0;
     _arrow(
       canvas,
       projection.project(corner) +
-          Offset(dir * faceWidth * 0.08, -faceWidth * 0.02),
-      dir > 0 ? 0 : math.pi,
+          Offset(direction * faceWidth * 0.08, -faceWidth * 0.02),
+      direction > 0 ? 0 : math.pi,
       faceWidth * 0.22,
       '舌頭往這裡頂',
     );
@@ -79,7 +79,7 @@ class FaceMarkerPainter extends CustomPainter {
     for (final point in FaceGeometry.parotidPoints(frame)) {
       final center = projection.project(point);
       _ring(canvas, center, radius);
-      _orbit(
+      paintOrbit(
         canvas,
         Rect.fromCircle(center: center, radius: radius * 1.7),
         pulse * 2 * math.pi,
@@ -150,7 +150,7 @@ class FaceMarkerPainter extends CustomPainter {
           width: width * 1.5,
           height: math.max((bottom - top).distance * 1.7, width * 0.8),
         );
-        _orbit(canvas, oval, pulse * 2 * math.pi, clockwise: clockwise);
+        paintOrbit(canvas, oval, pulse * 2 * math.pi, clockwise: clockwise);
         _label(canvas, Offset(center.dx, oval.bottom + 10),
             clockwise ? '順時針' : '逆時針');
       default:
@@ -160,15 +160,15 @@ class FaceMarkerPainter extends CustomPainter {
 
   void _arrow(
       Canvas canvas, Offset tail, double angle, double length, String label) {
-    final dir = Offset(math.cos(angle), math.sin(angle));
-    final normal = Offset(-dir.dy, dir.dx);
+    final direction = Offset(math.cos(angle), math.sin(angle));
+    final normal = Offset(-direction.dy, direction.dx);
     final bob = 0.06 * length * math.sin(pulse * 2 * math.pi);
-    final start = tail + dir * bob;
-    final tip = start + dir * length;
+    final start = tail + direction * bob;
+    final tip = start + direction * length;
     final headLen = length * 0.42;
     final headHalf = length * 0.26;
     final shaftHalf = length * 0.10;
-    final neck = tip - dir * headLen;
+    final neck = tip - direction * headLen;
 
     final path = Path()
       ..moveTo(start.dx + normal.dx * shaftHalf, start.dy + normal.dy * shaftHalf)
@@ -188,17 +188,17 @@ class FaceMarkerPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..color = Colors.black.withValues(alpha: 0.4),
     );
-    canvas.drawPath(path, Paint()..color = kAccentGreen);
+    canvas.drawPath(path, Paint()..color = kCameraAccent);
 
-    _label(canvas, start - dir * (length * 0.15) + Offset(0, length * 0.55),
+    _label(canvas, start - direction * (length * 0.15) + Offset(0, length * 0.55),
         label);
   }
 
   void _ring(Canvas canvas, Offset center, double radius) {
-    final r = radius * (1 + 0.12 * math.sin(pulse * 2 * math.pi));
+    final pulseRadius = radius * (1 + 0.12 * math.sin(pulse * 2 * math.pi));
     canvas.drawCircle(
       center,
-      r,
+      pulseRadius,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 8
@@ -206,28 +206,28 @@ class FaceMarkerPainter extends CustomPainter {
     );
     canvas.drawCircle(
       center,
-      r,
+      pulseRadius,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
-        ..color = kAccentGreen,
+        ..color = kCameraAccent,
     );
   }
 
   void _dot(Canvas canvas, Offset center, double radius, {required bool active}) {
-    final r = active ? radius * 1.35 : radius;
+    final ringRadius = active ? radius * 1.35 : radius;
     canvas.drawCircle(
-        center, r + 2, Paint()..color = Colors.black.withValues(alpha: 0.4));
+        center, ringRadius + 2, Paint()..color = Colors.black.withValues(alpha: 0.4));
     canvas.drawCircle(
       center,
-      r,
+      ringRadius,
       Paint()
-        ..color = active ? kAccentGreen : Colors.white.withValues(alpha: 0.85),
+        ..color = active ? kCameraAccent : Colors.white.withValues(alpha: 0.85),
     );
   }
 
-  void _orbit(Canvas canvas, Rect oval, double phase,
-      {double strokeWidth = 5, bool clockwise = true}) {
+  static void paintOrbit(Canvas canvas, Rect oval, double phase,
+      {double strokeWidth = 5, double outline = 3, bool clockwise = true}) {
     final turn = clockwise ? 1.0 : -1.0;
     final start = phase * turn;
     final sweep = math.pi * 1.5 * turn;
@@ -236,7 +236,7 @@ class FaceMarkerPainter extends CustomPainter {
       arc,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth + 3
+        ..strokeWidth = strokeWidth + outline
         ..strokeCap = StrokeCap.round
         ..color = Colors.black.withValues(alpha: 0.4),
     );
@@ -246,21 +246,21 @@ class FaceMarkerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round
-        ..color = kAccentGreen,
+        ..color = kCameraAccent,
     );
 
     final end = start + sweep;
-    final rx = oval.width / 2;
-    final ry = oval.height / 2;
-    final tip = oval.center + Offset(rx * math.cos(end), ry * math.sin(end));
+    final radiusX = oval.width / 2;
+    final radiusY = oval.height / 2;
+    final tip = oval.center + Offset(radiusX * math.cos(end), radiusY * math.sin(end));
     final tangent =
-        Offset(-rx * math.sin(end), ry * math.cos(end)) * turn;
+        Offset(-radiusX * math.sin(end), radiusY * math.cos(end)) * turn;
     if (tangent.distance == 0) return;
-    final dir = tangent / tangent.distance;
-    final normal = Offset(-dir.dy, dir.dx);
+    final direction = tangent / tangent.distance;
+    final normal = Offset(-direction.dy, direction.dx);
     final head = strokeWidth * 3;
     final headPath = Path()
-      ..moveTo(tip.dx + dir.dx * head, tip.dy + dir.dy * head)
+      ..moveTo(tip.dx + direction.dx * head, tip.dy + direction.dy * head)
       ..lineTo(tip.dx + normal.dx * head * 0.8, tip.dy + normal.dy * head * 0.8)
       ..lineTo(tip.dx - normal.dx * head * 0.8, tip.dy - normal.dy * head * 0.8)
       ..close();
@@ -268,11 +268,11 @@ class FaceMarkerPainter extends CustomPainter {
       headPath,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = outline
         ..strokeJoin = StrokeJoin.round
         ..color = Colors.black.withValues(alpha: 0.4),
     );
-    canvas.drawPath(headPath, Paint()..color = kAccentGreen);
+    canvas.drawPath(headPath, Paint()..color = kCameraAccent);
   }
 
   void _label(Canvas canvas, Offset at, String text) {

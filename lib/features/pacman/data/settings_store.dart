@@ -8,9 +8,6 @@ class GameSettingsStore extends JsonFileStore<GameSettings> {
   String get folder => 'pacman';
 
   @override
-  String get fileName => 'settings.json';
-
-  @override
   GameSettings get defaults => const GameSettings();
 
   @override

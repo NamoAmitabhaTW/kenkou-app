@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -10,30 +10,36 @@ class Certificate {
   static const _width = 1080.0;
   static const _height = 1350.0;
 
+  static const aspectRatio = _width / _height;
+
   static const _paper = Color(0xFFFFF8E7);
   static const _gold = Color(0xFFD4A947);
   static const _ink = Color(0xFF2B2B2B);
 
-  static Future<String> render({
+  static Future<Uint8List> render({
     required int completed,
     required int total,
     required DateTime at,
-    required Directory directory,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, _width, _height));
 
-    _drawBackground(canvas);
-    _drawContent(canvas, completed: completed, total: total, at: at);
+    draw(canvas, completed: completed, total: total, at: at);
 
     final image = await recorder.endRecording().toImage(_width.toInt(), _height.toInt());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
+    return bytes!.buffer.asUint8List();
+  }
 
-    final stamp = at.millisecondsSinceEpoch;
-    final file = File('${directory.path}/kenkou_certificate_$stamp.png');
-    await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
-    return file.path;
+  static void draw(
+    Canvas canvas, {
+    required int completed,
+    required int total,
+    required DateTime at,
+  }) {
+    _drawBackground(canvas);
+    _drawContent(canvas, completed: completed, total: total, at: at);
   }
 
   static void _drawBackground(Canvas canvas) {
@@ -80,6 +86,8 @@ class Certificate {
     required int total,
     required DateTime at,
   }) {
+    canvas.save();
+    canvas.translate(0, 60);
     _text(canvas, '健口操', 120, const TextStyle(fontSize: 54, fontWeight: FontWeight.w800, color: kBrandGreen, letterSpacing: 12));
     _text(canvas, '完 成 證 書', 200, const TextStyle(fontSize: 96, fontWeight: FontWeight.w900, color: kSuccessGreen));
 
@@ -108,11 +116,10 @@ class Certificate {
         const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _ink));
     _text(canvas, '嘴巴、舌頭、臉頰都動過了', 920, const TextStyle(fontSize: 36, color: Color(0xFF666666)));
 
-    String two(int n) => n.toString().padLeft(2, '0');
+    String two(int number) => number.toString().padLeft(2, '0');
     final date = '${at.year} 年 ${at.month} 月 ${at.day} 日  ${two(at.hour)}:${two(at.minute)}';
     _text(canvas, date, 1060, const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: _ink));
-
-    _text(canvas, '今天的我也健康', 1170, const TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: kBrandGreen, letterSpacing: 6));
+    canvas.restore();
   }
 
   static void _text(Canvas canvas, String text, double top, TextStyle style) {
@@ -123,4 +130,47 @@ class Certificate {
     )..layout(maxWidth: _width - 160);
     painter.paint(canvas, Offset((_width - painter.width) / 2, top));
   }
+}
+
+class CertificatePreview extends StatelessWidget {
+  const CertificatePreview({
+    super.key,
+    required this.completed,
+    required this.total,
+    required this.at,
+  });
+
+  final int completed;
+  final int total;
+  final DateTime at;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: '健口操完成證書,完成 $completed / $total 個動作',
+    child: AspectRatio(
+      aspectRatio: Certificate.aspectRatio,
+      child: CustomPaint(painter: _CertificatePainter(completed, total, at)),
+    ),
+  );
+}
+
+class _CertificatePainter extends CustomPainter {
+  _CertificatePainter(this.completed, this.total, this.at);
+
+  final int completed;
+  final int total;
+  final DateTime at;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / Certificate._width, size.height / Certificate._height);
+    Certificate.draw(canvas, completed: completed, total: total, at: at);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CertificatePainter old) =>
+      old.completed != completed || old.total != total || old.at != at;
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futuremode2026/core/voice/syllable.dart';
-import 'package:futuremode2026/features/pacman/domain/maze.dart';
+import 'package:futuremode2026/features/pacman/domain/maze_game.dart';
 
 void main() {
   group('迷宮地圖', () {
@@ -96,6 +96,73 @@ void main() {
       game.update(10);
       expect(game.x, 2);
       expect(game.isMoving, isFalse);
+    });
+
+    group('同方向連念幾聲就走幾格', () {
+      const hall = [
+        '#########',
+        '#.......#',
+        '####.####',
+        '####.####',
+        '#########',
+      ];
+      MazeGame hallGame() =>
+          MazeGame(layout: hall, cellsPerSecond: 1, cellsPerCommand: 1);
+
+      test('同一批送來的兩聲(還沒出發)', () {
+        final game = hallGame()
+          ..turn(MoveDirection.right)
+          ..turn(MoveDirection.right);
+        game.update(20);
+        expect(game.x, 3);
+      });
+
+      test('一格還沒走完就來兩聲', () {
+        final game = hallGame()..turn(MoveDirection.right);
+        game.update(0.3);
+        game
+          ..turn(MoveDirection.right)
+          ..turn(MoveDirection.right);
+        game.update(20);
+        expect(game.x, 4);
+      });
+
+      test('走路中一聲一聲來,一聲一格', () {
+        final game = hallGame()..turn(MoveDirection.right);
+        for (var i = 0; i < 3; i++) {
+          game.update(0.6);
+          game.turn(MoveDirection.right);
+        }
+        game.update(20);
+        expect(game.x, 5);
+        expect(game.isMoving, isFalse);
+      });
+
+      test('排隊中的轉彎同方向念兩聲,轉過去走兩格', () {
+        final game = hallGame()..turn(MoveDirection.right);
+        game.update(0.5);
+        game
+          ..turn(MoveDirection.down)
+          ..turn(MoveDirection.down)
+          ..turn(MoveDirection.right)
+          ..turn(MoveDirection.right)
+          ..turn(MoveDirection.down)
+          ..turn(MoveDirection.down);
+        expect(game.queued, MoveDirection.down);
+        game.update(20);
+        expect((game.x, game.y), (4, 3));
+      });
+
+      test('排隊中的轉彎又念回原方向:取消轉彎,原方向加格數', () {
+        final game = hallGame()..turn(MoveDirection.right);
+        game.update(0.5);
+        game
+          ..turn(MoveDirection.down)
+          ..turn(MoveDirection.right);
+        expect(game.queued, isNull);
+        game.update(20);
+        expect((game.x, game.y), (3, 1));
+      });
     });
 
     test('格數還沒走完就撞牆的話,撞到就停', () {

@@ -11,21 +11,18 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
-
   face_mesh:
     path: packages/face_mesh
-
-  screen_capture:
-    path: packages/screen_capture
 
   record: ^6.2.1
   audioplayers: ^6.7.1
   image_picker: ^1.2.2
   path_provider: ^2.1.5
   share_plus: ^12.0.2
-  video_player: ^2.10.1
-  sherpa_onnx: ^1.13.7
+  firebase_core: ^4.15.0
+  firebase_app_check: ^0.4.8
+  firebase_auth: ^6.7.0
+  gal: ^2.3.3
   drift: ^2.31.0
   drift_flutter: ^0.2.8
   sqlite3: ^2.6.0
@@ -48,19 +45,11 @@ flutter:
     enable-swift-package-manager: false
 
   assets:
-    - assets/quiz/seed1_image.jpg
-    - assets/quiz/seed1_audio.m4a
-    - assets/quiz/seed2_image.jpg
-    - assets/quiz/seed2_audio.m4a
-    - assets/quiz/seed3_audio.m4a
-    - assets/quiz/seed4_audio.m4a
-    - assets/quiz/seed5_audio.m4a
+    - assets/kenkou/voice/
+
+    - assets/kenkou/demo/
+
+    - assets/games/
 
     - assets/ai/
 
-    - assets/asr/de/encoder.onnx
-    - assets/asr/de/decoder.onnx
-    - assets/asr/de/joiner.onnx
-    - assets/asr/de/tokens.txt
-    - assets/asr/de/bpe.vocab
-    - assets/asr/de/hotwords.txt

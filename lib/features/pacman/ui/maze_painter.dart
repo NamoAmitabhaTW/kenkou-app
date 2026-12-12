@@ -2,18 +2,31 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../domain/maze.dart';
+import '../../../core/ui/app_theme.dart';
+import '../domain/maze_game.dart';
 
-const kMazeWall = Color(0xFF2121DE);
-const kMazeBackground = Color(0xFF000000);
-const kCoinColor = Color(0xFFFFC24A);
-const kPacmanColor = Color(0xFFFFE600);
+const kMazeWall = Color(0xFF2F55C4);
+const kMazeWallFill = Color(0xFFDCE6FA);
+const kMazeBackground = kPageBackground;
+const kCoinColor = Color(0xFFF2B21B);
+const kPacmanColor = Color(0xFFFFD60A);
+
+const kCoinEdge = Color(0xFF8A5A00);
+const kPacmanEdge = Color(0xFF5C4A00);
+
+const kCoinInk = Color(0xFF8A5A00);
+
+const kMonsterBody = Color(0xFFE03131);
+const kMonsterEdge = Color(0xFF7A1518);
+const kMonsterHorn = Color(0xFFFFE3B8);
+const kMonsterPupil = Color(0xFF1B1B1B);
 
 class MazePainter extends CustomPainter {
   const MazePainter({
     required this.game,
     required this.mouth,
     required this.pulse,
+    this.monsterStep = false,
   });
 
   final MazeGame game;
@@ -21,6 +34,8 @@ class MazePainter extends CustomPainter {
   final double mouth;
 
   final double pulse;
+
+  final bool monsterStep;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -35,6 +50,9 @@ class MazePainter extends CustomPainter {
     _paintWalls(canvas, cell);
     _paintCoins(canvas, cell);
     _paintPacman(canvas, cell);
+    for (final monster in game.monsters) {
+      _paintMonster(canvas, cell, monster);
+    }
     canvas.restore();
   }
 
@@ -70,8 +88,8 @@ class MazePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = kMazeBackground
-      ..strokeWidth = cell * 0.30;
+      ..color = kMazeWallFill
+      ..strokeWidth = cell * 0.38;
 
     canvas.drawPath(path, outline);
     canvas.drawPath(path, hollow);
@@ -84,6 +102,10 @@ class MazePainter extends CustomPainter {
 
   void _paintCoins(Canvas canvas, double cell) {
     final paint = Paint()..color = kCoinColor;
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = kCoinEdge
+      ..strokeWidth = cell * 0.035;
     for (var row = 0; row < game.height; row++) {
       for (var col = 0; col < game.width; col++) {
         final tile = game.tileAt(col, row);
@@ -93,6 +115,7 @@ class MazePainter extends CustomPainter {
             ? cell * (0.20 + 0.05 * pulse)
             : cell * 0.10;
         canvas.drawCircle(center, radius, paint);
+        canvas.drawCircle(center, radius, edge);
       }
     }
   }
@@ -103,11 +126,18 @@ class MazePainter extends CustomPainter {
 
     final half = mouth * 0.22 * math.pi;
 
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..color = kPacmanEdge
+      ..strokeWidth = cell * 0.05;
+
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(game.facing.angle);
     if (half < 0.01) {
       canvas.drawCircle(Offset.zero, radius, Paint()..color = kPacmanColor);
+      canvas.drawCircle(Offset.zero, radius, edge);
     } else {
       final path = Path()
         ..moveTo(0, 0)
@@ -119,7 +149,67 @@ class MazePainter extends CustomPainter {
         )
         ..close();
       canvas.drawPath(path, Paint()..color = kPacmanColor);
+      canvas.drawPath(path, edge);
     }
+    canvas.restore();
+  }
+
+  void _paintMonster(Canvas canvas, double cell, Monster monster) {
+    final moving = monster.moving;
+    final step = moving != null && monsterStep;
+    final lift = step ? -4.0 : 0.0;
+    final spriteScale = cell * 0.95 / 100;
+
+    final body = Paint()..color = kMonsterBody;
+    Paint edge(double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = kMonsterEdge
+      ..strokeWidth = width;
+    void shape(Path path, Paint fill, double stroke) {
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, edge(stroke));
+    }
+
+    canvas.save();
+    canvas.translate((monster.x + 0.5) * cell - 50 * spriteScale,
+        (monster.y + 0.5) * cell - 50 * spriteScale + lift * spriteScale);
+    canvas.scale(spriteScale);
+
+    final horn = Paint()..color = kMonsterHorn;
+    shape(Path()..moveTo(27, 30)..lineTo(19, 5)..lineTo(42, 21)..close(), horn, 4);
+    shape(Path()..moveTo(73, 30)..lineTo(81, 5)..lineTo(58, 21)..close(), horn, 4);
+
+    for (final (x, y) in [(21.0, step ? 72.0 : 78.0), (60.0, step ? 81.0 : 78.0)]) {
+      shape(
+          Path()
+            ..addRRect(RRect.fromRectAndRadius(
+                Rect.fromLTWH(x, y - lift, 19, 17), const Radius.circular(8))),
+          body,
+          4.5);
+    }
+    shape(
+        Path()
+          ..addRRect(RRect.fromRectAndRadius(
+              const Rect.fromLTWH(9, 17, 82, 69), const Radius.circular(28))),
+        body,
+        5);
+
+    shape(Path()..addOval(Rect.fromCircle(center: const Offset(50, 46), radius: 19)),
+        Paint()..color = Colors.white, 3.5);
+    final pupil = Offset(50 + (moving?.dx ?? 0) * 6.0, 46 + (moving?.dy ?? 0) * 6.0);
+    canvas.drawCircle(pupil, 9, Paint()..color = kMonsterPupil);
+    canvas.drawCircle(pupil - const Offset(3, 3), 2.6, Paint()..color = Colors.white);
+
+    canvas.drawPath(
+        Path()
+          ..moveTo(33, 69)
+          ..quadraticBezierTo(50, 79, 67, 69),
+        edge(4));
+    final fang = Paint()..color = Colors.white;
+    shape(Path()..moveTo(39, 71.5)..lineTo(42.5, 79)..lineTo(46, 73.5)..close(), fang, 2);
+    shape(Path()..moveTo(54, 73.5)..lineTo(57.5, 79)..lineTo(61, 71.5)..close(), fang, 2);
     canvas.restore();
   }
 

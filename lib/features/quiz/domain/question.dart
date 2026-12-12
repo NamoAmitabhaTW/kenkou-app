@@ -13,6 +13,7 @@ class QuizQuestion {
     this.correctOption = 1,
     this.askedCount = 0,
     this.auto,
+    this.fromCloud = false,
   });
 
   factory QuizQuestion.create() =>
@@ -33,6 +34,8 @@ class QuizQuestion {
   final int askedCount;
 
   final QuizAutoQuestion? auto;
+
+  final bool fromCloud;
 
   bool get isAuto => auto != null;
 
@@ -89,6 +92,7 @@ class QuizQuestion {
       correctOption: correctOption ?? this.correctOption,
       askedCount: askedCount ?? this.askedCount,
       auto: auto,
+      fromCloud: fromCloud,
     );
   }
 

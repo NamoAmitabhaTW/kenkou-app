@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 
+import '../../../core/debug_log.dart';
+import '../../../core/media/temporary_images.dart';
 import '../../../core/ui/app_theme.dart';
 import '../domain/question.dart';
 import '../data/quiz_store.dart';
@@ -15,11 +17,16 @@ class QuestionEditorPage extends StatefulWidget {
     required this.store,
     required this.question,
     this.isNew = false,
+    this.player,
+    this.recorder,
   });
 
   final QuizStore store;
   final QuizQuestion question;
   final bool isNew;
+
+  final AudioPlayer? player;
+  final AudioRecorder? recorder;
 
   @override
   State<QuestionEditorPage> createState() => _QuestionEditorPageState();
@@ -31,8 +38,8 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
   final _questionText = TextEditingController();
   final _optionA = TextEditingController();
   final _optionB = TextEditingController();
-  final _recorder = AudioRecorder();
-  final _player = AudioPlayer();
+  late final AudioRecorder _recorder;
+  late final AudioPlayer _player;
 
   bool _textMode = false;
 
@@ -41,17 +48,29 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
   bool _isPlaying = false;
   String? _directory;
 
+  bool _imageMissing = false;
+  bool _audioMissing = false;
+
   @override
   void initState() {
     super.initState();
+    _recorder = widget.recorder ?? AudioRecorder();
+    _player = widget.player ?? AudioPlayer();
     _questionText.text = _question.questionText;
     _optionA.text = _question.optionA;
     _optionB.text = _question.optionB;
     _correct = _question.correctOption;
     _textMode = _question.hasText && !_question.hasImage;
 
-    widget.store.directory().then((dir) {
-      if (mounted) setState(() => _directory = dir.path);
+    widget.store.directory().then((directory) {
+      if (mounted) setState(() => _directory = directory.path);
+    });
+    widget.store.missingFiles([_question]).then((missing) {
+      if (!mounted) return;
+      setState(() {
+        _imageMissing = missing.contains(_question.imageFile);
+        _audioMissing = missing.contains(_question.audioFile);
+      });
     });
     _player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _isPlaying = false);
@@ -69,7 +88,7 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
   }
 
   QuizQuestion _capture() => _question.copyWith(
-        questionText: _textMode ? _questionText.text : '',
+        questionText: _questionText.text,
         optionA: _optionA.text,
         optionB: _optionB.text,
         correctOption: _correct,
@@ -80,6 +99,8 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
       if (_questionText.text.trim().isEmpty) return '要打一段題目文字';
     } else if (!_question.hasImage) {
       return '要放一張題目圖片';
+    } else if (_imageMissing) {
+      return '圖片不見了,要重新放一張';
     }
     if (!_question.isAuto &&
         (_optionA.text.trim().isEmpty || _optionB.text.trim().isEmpty)) {
@@ -96,20 +117,19 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
       setState(() {
         _textMode = true;
         _question = _question.copyWith(clearImage: true);
+        _imageMissing = false;
       });
       if (image != null) await widget.store.deleteFile(image);
     } else {
-      setState(() {
-        _textMode = false;
-        _questionText.clear();
-      });
+      setState(() => _textMode = false);
     }
     await widget.store.save(_capture());
   }
 
   Future<void> _close({required bool keep}) async {
     await _stopPlayback();
-    final captured = _capture();
+    final captured =
+        keep && _audioMissing ? _capture().copyWith(clearAudio: true) : _capture();
 
     if (keep) {
       await widget.store.save(captured);
@@ -131,19 +151,27 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
         maxHeight: 1600,
         imageQuality: 85,
       );
-    } catch (_) {
+    } catch (error) {
+      debugLog('QUIZ', '選圖失敗:$error');
       if (mounted) _toast('沒辦法讀取這張圖片,換一張試試');
       return;
     }
     if (picked == null) return;
 
-    final fileName =
-        await widget.store.importImage(File(picked.path), _question.id);
+    final String fileName;
+    try {
+      fileName = await widget.store.importImage(File(picked.path), _question.id);
+    } finally {
+      await deleteTemporaryImage(picked.path);
+    }
 
     await FileImage(File(await widget.store.resolve(fileName))).evict();
 
     if (!mounted) return;
-    setState(() => _question = _question.copyWith(imageFile: fileName));
+    setState(() {
+      _question = _question.copyWith(imageFile: fileName);
+      _imageMissing = false;
+    });
     await widget.store.save(_capture());
   }
 
@@ -184,6 +212,7 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
       setState(() {
         _isRecording = false;
         _question = _question.copyWith(audioFile: fileName);
+        _audioMissing = false;
       });
       await widget.store.save(_capture());
       return;
@@ -205,9 +234,19 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
     if (_isPlaying) return _stopPlayback();
 
     final fileName = _question.audioFile;
-    if (fileName == null) return;
+    if (fileName == null || _audioMissing) return;
 
-    await _player.play(DeviceFileSource(await widget.store.resolve(fileName)));
+    try {
+      await _player.play(DeviceFileSource(await widget.store.resolve(fileName)));
+    } catch (error) {
+      debugLog('QUIZ', '錄音播不出來:$error');
+      final missing =
+          (await widget.store.missingFiles([_question])).contains(fileName);
+      if (!mounted) return;
+      setState(() => _audioMissing = missing);
+      _toast('錄音播不出來,請重錄一次');
+      return;
+    }
     if (mounted) setState(() => _isPlaying = true);
   }
 
@@ -255,7 +294,22 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
                     children: [
                       _modePicker(),
                       const SizedBox(height: 16),
-                      if (_textMode) _textBox() else _imageButton(),
+                      if (_textMode) _textBox() else ...[
+                        _imageButton(),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _questionText,
+                          maxLines: null,
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w700),
+                          decoration: const InputDecoration(
+                            labelText: '圖片上方的題目(可以不填)',
+                            hintText: '例如:這是哪一個節日吃的?',
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       _audioRow(),
                       const SizedBox(height: 24),
@@ -334,6 +388,19 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
   Widget _imageButton() {
     final fileName = _question.imageFile;
     final directory = _directory;
+    final error = Theme.of(context).colorScheme.error;
+    final missing = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.image_not_supported_outlined, size: 44, color: error),
+        const SizedBox(height: 12),
+        Text('圖片不見了',
+            style: TextStyle(
+                fontSize: 18, fontWeight: FontWeight.w700, color: error)),
+        const SizedBox(height: 4),
+        const Text('點一下重新放一張', style: TextStyle(fontSize: 15)),
+      ],
+    );
 
     return Center(
       child: GestureDetector(
@@ -345,11 +412,17 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: Theme.of(context).colorScheme.outline, width: 2),
+                color: _imageMissing
+                    ? error
+                    : Theme.of(context).colorScheme.outline,
+                width: 2),
           ),
           clipBehavior: Clip.antiAlias,
-          child: fileName != null && directory != null
-              ? Image.file(File('$directory/$fileName'), fit: BoxFit.cover)
+          child: _imageMissing
+              ? missing
+              : fileName != null && directory != null
+              ? Image.file(File('$directory/$fileName'),
+                  fit: BoxFit.cover, errorBuilder: (_, _, _) => missing)
               : const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -369,6 +442,7 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
 
   Widget _audioRow() {
     final hasAudio = _question.hasAudio;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,14 +452,22 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
             const Text('題目錄音',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(width: 8),
-            Text(
-              hasAudio ? '已錄好' : '可以不錄',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: hasAudio
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.outline,
+            Flexible(
+              child: Text(
+                _audioMissing
+                    ? '錄音不見了,可以重錄'
+                    : hasAudio
+                        ? '已錄好'
+                        : '可以不錄',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: _audioMissing
+                      ? scheme.error
+                      : hasAudio
+                          ? scheme.primary
+                          : scheme.outline,
+                ),
               ),
             ),
           ],
@@ -415,7 +497,9 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
         Expanded(
           flex: 2,
           child: FilledButton.tonalIcon(
-            onPressed: hasAudio && !_isRecording ? _togglePlayback : null,
+            onPressed: hasAudio && !_audioMissing && !_isRecording
+                ? _togglePlayback
+                : null,
             style: kBigButtonStyle,
             icon: Icon(
                 _isPlaying ? Icons.stop_circle_outlined : Icons.play_arrow,
@@ -527,22 +611,24 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
   }
 
   Widget _correctPicker() {
-    return Row(
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text('正解是:',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        const SizedBox(width: 16),
+        const Padding(
+          padding: EdgeInsets.only(right: 4),
+          child: Text('正解是:',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        ),
         for (final number in [1, 2])
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: ChoiceChip(
-              label: Text('$number',
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w700)),
-              selected: _correct == number,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              onSelected: (_) => setState(() => _correct = number),
-            ),
+          ChoiceChip(
+            label: Text('$number',
+                style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w700)),
+            selected: _correct == number,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            onSelected: (_) => setState(() => _correct = number),
           ),
       ],
     );

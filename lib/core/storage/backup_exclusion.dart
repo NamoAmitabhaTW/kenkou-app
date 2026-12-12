@@ -6,7 +6,7 @@ import '../debug_log.dart';
 import '../system_channel.dart';
 
 abstract final class BackupExclusion {
-  static const supportFolders = ['media', 'asr'];
+  static const supportFolders = ['media'];
 
   static Future<void> apply({
     Future<Directory> Function()? support,

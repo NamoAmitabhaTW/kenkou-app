@@ -2,11 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/adaptive_layout.dart';
 import '../../../core/ui/app_theme.dart';
+import '../../../core/ui/scroll_more_hint.dart';
 import 'dialogs.dart';
 import '../domain/question.dart';
 import '../domain/bank.dart';
 import 'question_editor_page.dart';
+import 'question_viewer_page.dart';
 import '../data/quiz_store.dart';
 
 class QuestionBankPage extends StatefulWidget {
@@ -20,7 +23,7 @@ class QuestionBankPage extends StatefulWidget {
 
 class _QuestionBankPageState extends State<QuestionBankPage> {
   QuizBank? _bank;
-  String? _directory;
+  QuizMediaDirs? _dirs;
 
   @override
   void initState() {
@@ -28,8 +31,8 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
     widget.store.load().then((bank) {
       if (mounted) setState(() => _bank = bank);
     });
-    widget.store.directory().then((dir) {
-      if (mounted) setState(() => _directory = dir.path);
+    widget.store.mediaDirs().then((dirs) {
+      if (mounted) setState(() => _dirs = dirs);
     });
   }
 
@@ -50,6 +53,19 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
       ),
     );
     await _reload();
+  }
+
+  Future<void> _view(QuizQuestion question) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuestionViewerPage(
+          question: question,
+          imagePath: _dirs?.imagePath(question),
+          imageMissing: _bank?.imageMissing(question) ?? false,
+        ),
+      ),
+    );
   }
 
   Future<void> _edit(QuizQuestion question) async {
@@ -90,34 +106,48 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                if (bank.questionsMissingMedia > 0)
+                  _MissingMediaNotice(count: bank.questionsMissingMedia),
                 Expanded(
-                  child: bank.isEmpty
-                      ? const _EmptyBank()
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: bank.questions.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, i) => _QuestionCard(
-                            question: bank.questions[i],
-                            directory: _directory,
-                            onTap: () => _edit(bank.questions[i]),
-                            onDelete: () => _delete(bank.questions[i]),
+                  child: ScrollMoreHint(
+                    child: bank.isEmpty
+                        ? const _EmptyBank()
+                        : ListView.separated(
+                            padding: centeredListPadding(
+                              MediaQuery.sizeOf(context).width,
+                              padding: 20,
+                            ),
+                            itemCount: bank.questions.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) => _QuestionCard(
+                              question: bank.questions[index],
+                              imagePath: _dirs?.imagePath(bank.questions[index]),
+                              imageMissing: bank.imageMissing(bank.questions[index]),
+                              audioMissing: bank.audioMissing(bank.questions[index]),
+                              onTap: () => bank.questions[index].fromCloud
+                                  ? _view(bank.questions[index])
+                                  : _edit(bank.questions[index]),
+                              onDelete: () => _delete(bank.questions[index]),
+                            ),
                           ),
-                        ),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                   child: SafeArea(
                     top: false,
-                    child: FilledButton.tonalIcon(
-                      onPressed: _add,
-                      style: kBigButtonStyle,
-                      icon: const Icon(Icons.add, size: 26),
-                      label: Text(
-                        bank.isEmpty ? '建立第一題' : '新增題目',
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w800),
+                    child: ContentWidth(
+                      maxWidth: 760,
+                      child: FilledButton.tonalIcon(
+                        onPressed: _add,
+                        style: kBigButtonStyle,
+                        icon: const Icon(Icons.add, size: 26),
+                        label: Text(
+                          bank.isEmpty ? '建立第一題' : '新增題目',
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
                   ),
@@ -131,20 +161,36 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
 class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     required this.question,
-    required this.directory,
+    required this.imagePath,
     required this.onTap,
     required this.onDelete,
+    this.imageMissing = false,
+    this.audioMissing = false,
   });
 
   final QuizQuestion question;
-  final String? directory;
+  final String? imagePath;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final bool imageMissing;
+  final bool audioMissing;
+
+  String? get _missingText => switch ((imageMissing, audioMissing)) {
+        _ when question.fromCloud =>
+          imageMissing ? '圖片還沒下載好,連上網路再進快問快答就會補上' : null,
+        (true, true) => '圖片和錄音不見了,請點進去重新放',
+        (true, false) => '圖片不見了,請點進去重新放一張',
+        (false, true) => '錄音不見了,請點進去重錄',
+        (false, false) => null,
+      };
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fileName = question.imageFile;
+    final imagePath = this.imagePath;
+    final missingText = _missingText;
+    final missingIcon =
+        Icon(Icons.image_not_supported_outlined, size: 26, color: scheme.error);
 
     return Material(
       color: scheme.surfaceContainerHighest,
@@ -163,14 +209,19 @@ class _QuestionCard extends StatelessWidget {
                   color: scheme.surface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: question.isComplete ? scheme.primary : scheme.error,
+                    color: question.isComplete && !imageMissing
+                        ? scheme.primary
+                        : scheme.error,
                     width: 2,
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: fileName != null && directory != null
-                    ? Image.file(File('$directory/$fileName'),
-                        fit: BoxFit.cover)
+                child: imageMissing
+                    ? missingIcon
+                    : imagePath != null
+                    ? Image.file(File(imagePath),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => missingIcon)
                     : question.hasText
                         ? Padding(
                             padding: const EdgeInsets.all(4),
@@ -213,23 +264,96 @@ class _QuestionCard extends StatelessWidget {
                           style:
                               TextStyle(fontSize: 15, color: scheme.primary)),
                     ],
+                    if (question.fromCloud) ...[
+                      const SizedBox(height: 6),
+                      const _CloudTag(),
+                    ],
+                    if (missingText != null) ...[
+                      const SizedBox(height: 4),
+                      Text(missingText,
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.error)),
+                    ],
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: onTap,
-                tooltip: '編輯',
-                iconSize: 26,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-              IconButton(
-                onPressed: onDelete,
-                tooltip: '刪除',
-                iconSize: 26,
-                color: scheme.error,
-                icon: const Icon(Icons.delete_outline),
-              ),
+              if (question.fromCloud)
+                const Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: Icon(Icons.chevron_right, size: 28),
+                )
+              else ...[
+                IconButton(
+                  onPressed: onTap,
+                  tooltip: '編輯',
+                  iconSize: 26,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  onPressed: onDelete,
+                  tooltip: '刪除',
+                  iconSize: 26,
+                  color: scheme.error,
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CloudTag extends StatelessWidget {
+  const _CloudTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        '雲端題目',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: scheme.onPrimaryContainer,
+        ),
+      ),
+    );
+  }
+}
+
+class _MissingMediaNotice extends StatelessWidget {
+  const _MissingMediaNotice({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: ContentWidth(
+        maxWidth: 760,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: scheme.errorContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(
+            '有 $count 題的圖片或錄音不見了,下面用紅字標出來。\n'
+            '圖片不見的題目,重新放圖之前不會出題。',
+            style: TextStyle(
+                fontSize: 17, height: 1.4, color: scheme.onErrorContainer),
           ),
         ),
       ),
