@@ -30,6 +30,7 @@ dependencies:
   drift_flutter: ^0.2.8
   sqlite3: ^2.6.0
   sqlite3_flutter_libs: ^0.5.42
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +55,8 @@ flutter:
     - assets/quiz/seed3_audio.m4a
     - assets/quiz/seed4_audio.m4a
     - assets/quiz/seed5_audio.m4a
+
+    - assets/ai/
 
     - assets/asr/de/encoder.onnx
     - assets/asr/de/decoder.onnx
