@@ -1,0 +1,24 @@
+{
+  "name": "kenkou-app-functions",
+  "description": "健口動一動的 Cloud Functions：發放 Gemini Live 的暫時性權杖、一起說畫的畫圖",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test",
+    "deploy": "firebase deploy --only functions:kenkou-app",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "24"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "@google/genai": "^2.27.0",
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^7.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.15.0",
+    "eslint-config-google": "^0.14.0"
+  },
+  "private": true
+}
