@@ -11,6 +11,9 @@ import 'core/ui/app_type.dart';
 import 'core/ui/kit/common_widgets.dart';
 import 'core/ui/kit/navigation.dart';
 import 'core/ui/pingan_image.dart';
+import 'features/angpiau/domain/angpiau_game.dart';
+import 'features/angpiau/ui/angpiau_page.dart';
+import 'features/angpiau/ui/players_dialog.dart';
 import 'features/pacman/data/settings_store.dart';
 import 'features/pacman/domain/maze_game.dart';
 import 'features/pacman/ui/game_page.dart';
@@ -124,6 +127,15 @@ class _GamesHomePageState extends State<GamesHomePage> {
     );
   }
 
+  Future<void> _startAngpiau() async {
+    final names = await showPlayersDialog(context);
+    if (names == null || !mounted) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => AngpiauPage(names: names)),
+    );
+  }
+
   static String _durationText(int seconds) {
     if (seconds < 60) return '$seconds 秒';
     final minutes = seconds ~/ 60;
@@ -192,6 +204,15 @@ class _GamesHomePageState extends State<GamesHomePage> {
           child: CustomPaint(painter: TetrisPainter(game: _tetrisDemo)),
         ),
         onTap: settings == null ? null : _startTetris,
+      ),
+      _GameEntry(
+        background: const Color(0xFFFFF6DE),
+        title: '尪仔標',
+        description: '念「怕踏卡啦」壓尪仔標',
+        time: '$kMinPlayers～$kMaxPlayers 人',
+        timeIcon: Icons.groups_outlined,
+        picture: (height) => _AngpiauPicture(height: height),
+        onTap: _startAngpiau,
       ),
     ];
   }
@@ -355,6 +376,7 @@ class _GameEntry {
     required this.time,
     required this.picture,
     required this.onTap,
+    this.timeIcon = Icons.schedule,
   });
 
   final Color background;
@@ -362,6 +384,7 @@ class _GameEntry {
   final String description;
 
   final String time;
+  final IconData timeIcon;
 
   final Widget Function(double height) picture;
 
@@ -446,7 +469,7 @@ class _GameCard extends StatelessWidget {
                         child: InfoChip(
                           entry.time,
                           tone: ChipTone.neutral,
-                          icon: Icons.schedule,
+                          icon: entry.timeIcon,
                         ),
                       ),
                     ),
@@ -553,4 +576,28 @@ class _MusicPicture extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _AngpiauPicture extends StatelessWidget {
+  const _AngpiauPicture({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = height * 0.52;
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: size * 2.1,
+        height: size * 1.55,
+        child: Stack(
+          children: [
+            Positioned(left: 0, bottom: 0, child: TokenImage(number: 1, size: size)),
+            Positioned(right: 0, bottom: size * 0.08, child: TokenImage(number: 6, size: size)),
+            Positioned(left: size * 0.55, top: 0, child: TokenImage(number: 4, size: size)),
+          ],
+        ),
+      ),
+    );
+  }
 }
