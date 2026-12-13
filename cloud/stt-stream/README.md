@@ -161,7 +161,7 @@ gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(statu
 wss://你的服務.a.run.app/stt
 ```
 
-填進 `dart_defines.json` 的 `STT_STREAM_URL`（做法見根目錄 `README.md` 的「自己架設」）。
+填進 `dart_defines.json` 的 `STT_STREAM_URL`（做法見根目錄 `README.md` 的「自行架設」）。
 
 想確認服務有起來，可以用瀏覽器或 `curl -i https://你的服務.a.run.app/` 開根目錄，回 404 就代表容器正常在跑。
 不要測 `/healthz`：Cloud Run 保留了結尾是 z 的部分路徑，`/healthz` 在到達容器之前就會被 Cloud Run 回 404。

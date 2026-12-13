@@ -2,7 +2,7 @@ name: futuremode2026
 description: "給長輩的口腔與認知訓練:健口操、快問快答、吃金幣。"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 0.5.0+1
 
 environment:
   sdk: ^3.9.2
