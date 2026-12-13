@@ -86,31 +86,6 @@ const _templates = <MouthShape, _Template>{
   ),
 };
 
-class MouthGuide {
-  const MouthGuide({required this.widthRatio, required this.openRatio});
-
-  final double widthRatio;
-
-  final double openRatio;
-}
-
-const _guides = <MouthShape, MouthGuide>{
-  MouthShape.neutral: MouthGuide(widthRatio: 0.33, openRatio: 0.01),
-  MouthShape.a: MouthGuide(widthRatio: 0.30, openRatio: 0.30),
-  MouthShape.i: MouthGuide(widthRatio: 0.42, openRatio: 0.04),
-  MouthShape.u: MouthGuide(widthRatio: 0.17, openRatio: 0.08),
-  MouthShape.e: MouthGuide(widthRatio: 0.36, openRatio: 0.16),
-  MouthShape.o: MouthGuide(widthRatio: 0.24, openRatio: 0.22),
-  MouthShape.pa: MouthGuide(widthRatio: 0.32, openRatio: 0.005),
-  MouthShape.cheekPuff: MouthGuide(widthRatio: 0.30, openRatio: 0.01),
-  MouthShape.cheekSuck: MouthGuide(widthRatio: 0.16, openRatio: 0.03),
-};
-
-extension MouthShapeGuide on MouthShape {
-  MouthGuide get guide =>
-      _guides[this] ?? const MouthGuide(widthRatio: 0.33, openRatio: 0.01);
-}
-
 class ShapeScore {
   const ShapeScore(this.shape, this.confidence);
   final MouthShape shape;
@@ -120,8 +95,6 @@ class ShapeScore {
 class MouthShapeClassifier {
   Map<String, double> _baseline = const {};
 
-  bool get isCalibrated => _baseline.isNotEmpty;
-
   void calibrate(List<FaceFrame> neutralFrames) {
     if (neutralFrames.isEmpty) return;
     final sums = <String, double>{};
@@ -129,10 +102,8 @@ class MouthShapeClassifier {
       final features = extractFeatures(frame, applyBaseline: false);
       features.forEach((key, value) => sums[key] = (sums[key] ?? 0) + value);
     }
-    _baseline = sums.map((k, v) => MapEntry(k, v / neutralFrames.length));
+    _baseline = sums.map((feature, total) => MapEntry(feature, total / neutralFrames.length));
   }
-
-  void clearCalibration() => _baseline = const {};
 
   Map<String, double> extractFeatures(FaceFrame frame, {bool applyBaseline = true}) {
     final features = <String, double>{};
@@ -141,7 +112,7 @@ class MouthShapeClassifier {
       final pair = _symmetricPairs[key];
       final raw = pair == null
           ? frame[key]
-          : pair.map((k) => frame[k]).reduce((a, b) => a + b) / pair.length;
+          : pair.map((feature) => frame[feature]).reduce((a, b) => a + b) / pair.length;
 
       final corrected = applyBaseline ? raw - (_baseline[key] ?? 0) : raw;
       features[key] = corrected.clamp(0.0, 1.0);
@@ -175,7 +146,7 @@ class MouthShapeClassifier {
   ShapeScore classify(FaceFrame frame) => scoreAll(frame).first;
 
   double scoreFor(FaceFrame frame, MouthShape shape) {
-    return scoreAll(frame).firstWhere((s) => s.shape == shape).confidence;
+    return scoreAll(frame).firstWhere((score) => score.shape == shape).confidence;
   }
 }
 
@@ -186,14 +157,11 @@ class HoldTracker {
     this.enterThreshold = 0.80,
     this.exitThreshold = 0.70,
     this.requiredHold = const Duration(milliseconds: 1500),
-    this.pauseOnDrop = false,
   });
 
   final double enterThreshold;
   final double exitThreshold;
   final Duration requiredHold;
-
-  final bool pauseOnDrop;
 
   HoldState state = HoldState.idle;
   Duration held = Duration.zero;
@@ -207,11 +175,6 @@ class HoldTracker {
     _lastTick = null;
   }
 
-  void resetSession() {
-    reset();
-    completions = 0;
-  }
-
   void update(double score) {
     final now = DateTime.now();
     final delta = _lastTick == null ? Duration.zero : now.difference(_lastTick!);
@@ -222,10 +185,10 @@ class HoldTracker {
       case HoldState.entering:
         if (score >= enterThreshold) {
           state = HoldState.holding;
-          if (!pauseOnDrop) held = Duration.zero;
+          held = Duration.zero;
         } else {
           state = score >= exitThreshold ? HoldState.entering : HoldState.idle;
-          if (!pauseOnDrop) held = Duration.zero;
+          held = Duration.zero;
         }
 
       case HoldState.holding:
@@ -237,7 +200,7 @@ class HoldTracker {
           }
         } else {
           state = HoldState.idle;
-          if (!pauseOnDrop) held = Duration.zero;
+          held = Duration.zero;
         }
 
       case HoldState.completed:

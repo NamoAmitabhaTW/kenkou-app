@@ -1,33 +1,71 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/media/recording_gallery_page.dart';
+import '../../../core/ui/adaptive_layout.dart';
 import '../../../core/ui/app_theme.dart';
 import '../../../core/ui/number_setting_row.dart';
-import '../domain/question.dart';
+import '../data/quiz_cloud_source.dart';
+import '../data/quiz_store.dart';
 import '../domain/bank.dart';
+import '../domain/question.dart';
 import 'play_page.dart';
 import 'question_bank_page.dart';
 import 'question_editor_page.dart';
-import '../data/quiz_store.dart';
 
-enum _FamilyAction { setup, bank, recordings }
+enum _FamilyAction { setup, bank }
 
 class QuizHomePage extends StatefulWidget {
-  const QuizHomePage({super.key});
+  const QuizHomePage({super.key, this.store, this.cloud});
+
+  final QuizStore? store;
+  final QuizCloudSource? cloud;
 
   @override
   State<QuizHomePage> createState() => _QuizHomePageState();
 }
 
 class _QuizHomePageState extends State<QuizHomePage> {
-  final _store = QuizStore();
+  late final _store = widget.store ?? QuizStore();
+  late final QuizCloudSource _cloud = widget.cloud ?? WorkerQuizCloud();
 
   QuizBank? _bank;
+
+  bool _syncing = true;
+
+  bool _syncFailed = false;
+
+  double? _downloadProgress;
 
   @override
   void initState() {
     super.initState();
     _reload();
+    _sync();
+  }
+
+  Future<void> _sync() async {
+    final result = await _store.updateFromCloud(
+      _cloud,
+      onImageProgress: (done, total) {
+        if (mounted) setState(() => _downloadProgress = done / total);
+      },
+    );
+    if (!mounted) return;
+    if (result == QuizCloudUpdate.updated) await _reload();
+    if (!mounted) return;
+    setState(() {
+      _syncing = false;
+      _syncFailed = result == QuizCloudUpdate.failed;
+    });
+  }
+
+  Future<void> _retry() async {
+    if (_syncing) return;
+    setState(() {
+      _syncing = true;
+      _syncFailed = false;
+      _downloadProgress = null;
+    });
+    await _sync();
   }
 
   Future<void> _reload() async {
@@ -57,13 +95,6 @@ class _QuizHomePageState extends State<QuizHomePage> {
     await _reload();
   }
 
-  Future<void> _openRecordings() {
-    return Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => const RecordingGalleryPage()),
-    );
-  }
-
   Future<void> _start() async {
     final bank = await _store.load();
     final round = bank.drawRound();
@@ -80,7 +111,6 @@ class _QuizHomePageState extends State<QuizHomePage> {
       ),
     );
 
-    await _store.markAsked([for (final q in round) q.id]);
     await _reload();
   }
 
@@ -114,7 +144,7 @@ class _QuizHomePageState extends State<QuizHomePage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: Text(
-                  '家人設定',
+                  '設定',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -150,11 +180,6 @@ class _QuizHomePageState extends State<QuizHomePage> {
                 max: kMaxSecondsPerQuestion,
                 onChanged: _setSeconds,
               ),
-              _MenuTile(
-                icon: Icons.video_library_outlined,
-                title: '影片記錄',
-                onTap: () => Navigator.pop(context, _FamilyAction.recordings),
-              ),
               const SizedBox(height: 12),
             ],
           ),
@@ -168,8 +193,6 @@ class _QuizHomePageState extends State<QuizHomePage> {
         await _addQuestion();
       case _FamilyAction.bank:
         await _openBank();
-      case _FamilyAction.recordings:
-        await _openRecordings();
     }
   }
 
@@ -177,26 +200,104 @@ class _QuizHomePageState extends State<QuizHomePage> {
   Widget build(BuildContext context) {
     final bank = _bank;
     final ready = bank?.canPlay ?? false;
+    final noCloud = bank != null && !bank.hasCloud;
+    final downloading = noCloud && _syncing;
+    final offline = noCloud && _syncFailed;
+    final updating =
+        bank != null && bank.hasCloud && _syncing && _downloadProgress != null;
+    final scale = ScreenLayout.of(context).scale;
+    final buttonStyle = kBigButtonStyle.copyWith(
+      minimumSize: WidgetStatePropertyAll(Size.fromHeight(56 * scale)),
+    );
+
+    Widget bigButton(
+      String label,
+      VoidCallback onPressed, {
+      bool tonal = false,
+    }) {
+      final text = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+        ),
+      );
+      return tonal
+          ? FilledButton.tonal(
+              onPressed: onPressed,
+              style: buttonStyle,
+              child: text,
+            )
+          : FilledButton(onPressed: onPressed, style: buttonStyle, child: text);
+    }
+
+    final Widget action;
+    if (bank == null || (downloading && !ready) || updating) {
+      action = ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: LinearProgressIndicator(
+          value: bank == null ? null : _downloadProgress,
+          minHeight: 12,
+          backgroundColor: kBorder,
+          valueColor: const AlwaysStoppedAnimation(kAccentGreen),
+        ),
+      );
+    } else if (ready) {
+      action = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          bigButton('開始', _start),
+          if (offline) ...[
+            const SizedBox(height: 14),
+            bigButton('再試一次', _retry, tonal: true),
+          ],
+        ],
+      );
+    } else if (offline) {
+      action = bigButton('再試一次', _retry);
+    } else {
+      action = bigButton('建立題目', _addQuestion, tonal: true);
+    }
+
+    final String? note;
+    if (offline) {
+      note = '要連上網路才能下載題目';
+    } else if (downloading && !ready) {
+      note = '正在下載題目…';
+    } else if (updating) {
+      note = '正在更新題目…';
+    } else if (bank != null && !ready) {
+      note = '還沒有題目,請家人先加入題目';
+    } else {
+      note = null;
+    }
 
     return Scaffold(
       body: SafeArea(
         child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            HeroLayout(
+              gap: 56,
+              header: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    '快問快答',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 52, fontWeight: FontWeight.w900),
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '快問快答',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 52,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ),
-                  if (bank != null && !ready) ...[
+                  if (note != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      '還沒有題目,請家人先加入題目',
+                      note,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 18,
@@ -204,40 +305,15 @@ class _QuizHomePageState extends State<QuizHomePage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 56),
-                  if (bank == null)
-                    const Center(child: CircularProgressIndicator())
-                  else if (ready)
-                    FilledButton(
-                      onPressed: _start,
-                      style: kBigButtonStyle,
-                      child: const Text(
-                        '開始',
-                        style:
-                            TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-                      ),
-                    )
-                  else
-                    FilledButton.tonal(
-                      onPressed: _addQuestion,
-                      style: kBigButtonStyle,
-                      child: const Text(
-                        '建立題目',
-                        style:
-                            TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-                      ),
-                    ),
                 ],
               ),
+              actions: action,
             ),
             Positioned(
               top: 4,
               right: 8,
-              child: IconButton(
+              child: CornerSettingsButton(
                 onPressed: bank == null ? null : _openFamilyMenu,
-                iconSize: 34,
-                tooltip: '家人設定',
-                icon: const Icon(Icons.settings),
               ),
             ),
           ],

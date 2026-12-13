@@ -1,5 +1,3 @@
-import '../../../core/voice/voice_sensitivity.dart';
-
 const kMinFaceReps = 1;
 const kMaxFaceReps = 20;
 const kMinPatakaReps = 1;
@@ -12,56 +10,58 @@ const kMaxStrictness = 95;
 class KenkouSettings {
   const KenkouSettings({
     this.faceReps = 5,
-    this.holdMillis = 3000,
+    this.holdMillis = 1500,
     this.patakaReps = 8,
     this.strictness = 80,
-    this.voiceSensitivity = kDefaultVoiceSensitivity,
     this.showDebug = false,
+    this.showSkeleton = true,
   });
 
   final int faceReps;
 
   final int holdMillis;
 
+  static const _holdDefaultsVersion = 2;
+
   final int patakaReps;
 
   final int strictness;
 
-  final int voiceSensitivity;
-
   final bool showDebug;
+
+  final bool showSkeleton;
+
 
   Duration get hold => Duration(milliseconds: holdMillis);
 
   double get enterThreshold => strictness / 100;
-
-  double get blankPenalty => blankPenaltyFor(voiceSensitivity);
 
   KenkouSettings copyWith({
     int? faceReps,
     int? holdMillis,
     int? patakaReps,
     int? strictness,
-    int? voiceSensitivity,
     bool? showDebug,
+    bool? showSkeleton,
   }) {
     return KenkouSettings(
       faceReps: faceReps ?? this.faceReps,
       holdMillis: holdMillis ?? this.holdMillis,
       patakaReps: patakaReps ?? this.patakaReps,
       strictness: strictness ?? this.strictness,
-      voiceSensitivity: voiceSensitivity ?? this.voiceSensitivity,
       showDebug: showDebug ?? this.showDebug,
+      showSkeleton: showSkeleton ?? this.showSkeleton,
     );
   }
 
   Map<String, Object?> toJson() => {
         'faceReps': faceReps,
         'holdMillis': holdMillis,
+        'holdDefaultsVersion': _holdDefaultsVersion,
         'patakaReps': patakaReps,
         'strictness': strictness,
-        'voiceSensitivity': voiceSensitivity,
         'showDebug': showDebug,
+        'showSkeleton': showSkeleton,
       };
 
   factory KenkouSettings.fromJson(Map<String, Object?> json) {
@@ -71,15 +71,17 @@ class KenkouSettings {
 
     return KenkouSettings(
       faceReps: read('faceReps', defaults.faceReps, kMinFaceReps, kMaxFaceReps),
-      holdMillis: read(
-          'holdMillis', defaults.holdMillis, kMinHoldMillis, kMaxHoldMillis),
+      holdMillis: json['holdDefaultsVersion'] == null &&
+              json['holdMillis'] == 3000
+          ? defaults.holdMillis
+          : read('holdMillis', defaults.holdMillis, kMinHoldMillis,
+              kMaxHoldMillis),
       patakaReps: read(
           'patakaReps', defaults.patakaReps, kMinPatakaReps, kMaxPatakaReps),
       strictness: read(
           'strictness', defaults.strictness, kMinStrictness, kMaxStrictness),
-      voiceSensitivity: read('voiceSensitivity', defaults.voiceSensitivity,
-          kMinVoiceSensitivity, kMaxVoiceSensitivity),
       showDebug: json['showDebug'] as bool? ?? defaults.showDebug,
+      showSkeleton: json['showSkeleton'] as bool? ?? defaults.showSkeleton,
     );
   }
 }

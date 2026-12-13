@@ -1,0 +1,17 @@
+{
+  "name": "kenkou-stt-streaming",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Check protected microphone WebSocket bridge for Cloud STT V2",
+  "engines": {"node": "24"},
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@google-cloud/speech": "^8.0.1",
+    "firebase-admin": "^13.6.0",
+    "google-auth-library": "^10.5.0",
+    "ws": "^8.18.3"
+  }
+}

@@ -5,6 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'pose_frame.dart';
+
+export 'pose_frame.dart';
+
 class FaceFrame {
   const FaceFrame({
     required this.hasFace,
@@ -107,14 +111,66 @@ class FaceMesh {
   static const MethodChannel _method = MethodChannel('face_mesh/method');
   static const EventChannel _events = EventChannel('face_mesh/events');
 
+  static const cameraDeniedCode = 'camera_denied';
+
   static Future<void> start({bool detect = true}) =>
       _method.invokeMethod<void>('start', {'detect': detect});
 
+  static Future<void> startPose({
+    PoseModel model = PoseModel.lite,
+    int numPoses = 2,
+  }) =>
+      _method.invokeMethod<void>('start', {
+        'detect': true,
+        'mode': 'pose',
+        'poseModel': model.name,
+        'numPoses': numPoses,
+      });
+
   static Future<void> stop() => _method.invokeMethod<void>('stop');
 
-  static Stream<FaceFrame> get frames => _events
-      .receiveBroadcastStream()
+  static Stream<FaceFrame> get frames => events
+      .where((event) => (event as Map<Object?, Object?>)['kind'] != 'pose')
       .map((event) => FaceFrame.fromMap(event as Map<Object?, Object?>));
+
+  static Stream<PoseFrame> get poseFrames => events
+      .where((event) => (event as Map<Object?, Object?>)['kind'] == 'pose')
+      .map((event) => PoseFrame.fromMap(event as Map<Object?, Object?>));
+
+  @visibleForTesting
+  static Stream<Object?> get events => Stream<Object?>.multi((controller) {
+        _listeners.add(controller);
+        _platformSubscription ??= _events.receiveBroadcastStream().listen(
+          (event) {
+            for (final listener in List.of(_listeners)) {
+              listener.add(event);
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            for (final listener in List.of(_listeners)) {
+              listener.addError(error, stackTrace);
+            }
+          },
+          onDone: () {
+            _platformSubscription = null;
+            final listeners = List.of(_listeners);
+            _listeners.clear();
+            for (final listener in listeners) {
+              listener.close();
+            }
+          },
+        );
+        controller.onCancel = () {
+          _listeners.remove(controller);
+          if (_listeners.isNotEmpty) return null;
+          final subscription = _platformSubscription;
+          _platformSubscription = null;
+          return subscription?.cancel();
+        };
+      });
+
+  static final Set<MultiStreamController<Object?>> _listeners = {};
+  static StreamSubscription<Object?>? _platformSubscription;
 }
 
 @immutable

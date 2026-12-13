@@ -12,9 +12,9 @@ FaceFrame contourFrame({
   bool hasFace = true,
 }) {
   final contour = Float32List(87 * 2);
-  void put(int index, Offset p) {
-    contour[index * 2] = p.dx;
-    contour[index * 2 + 1] = p.dy;
+  void put(int index, Offset point) {
+    contour[index * 2] = point.dx;
+    contour[index * 2 + 1] = point.dy;
   }
 
   for (var i = 0; i < 87; i++) {

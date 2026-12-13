@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:futuremode2026/features/quiz/domain/question.dart';
 import 'package:futuremode2026/features/quiz/domain/bank.dart';
 import 'package:futuremode2026/features/quiz/domain/auto_question.dart';
-import 'package:futuremode2026/features/quiz/domain/seed_questions.dart';
-import 'package:futuremode2026/core/media/recording_store.dart';
 
 void main() {
   QuizQuestion q(String id, {int asked = 0, bool complete = true}) =>
@@ -28,7 +26,7 @@ void main() {
       final round = bankOf(10, round: 5).drawRound(random: Random(1));
 
       expect(round, hasLength(5));
-      expect(round.map((e) => e.id).toSet(), hasLength(5));
+      expect(round.map((question) => question.id).toSet(), hasLength(5));
     });
 
     test('題庫不夠時有幾題出幾題', () {
@@ -44,7 +42,7 @@ void main() {
         questionsPerRound: 5,
       );
 
-      expect(bank.drawRound(random: Random(1)).map((e) => e.id).toSet(),
+      expect(bank.drawRound(random: Random(1)).map((question) => question.id).toSet(),
           {'a', 'c'});
     });
 
@@ -60,7 +58,7 @@ void main() {
 
       final round = bank.drawRound(random: Random(7));
 
-      expect(round.map((e) => e.id).toSet(), {'冷門甲', '冷門乙'});
+      expect(round.map((question) => question.id).toSet(), {'冷門甲', '冷門乙'});
     });
 
     test('連續出很多輪之後,任兩題的出題次數差不超過 1', () {
@@ -69,10 +67,10 @@ void main() {
 
       for (var i = 0; i < 50; i++) {
         final round = bank.drawRound(random: rng);
-        bank = bank.markAsked([for (final e in round) e.id]);
+        bank = bank.markAsked([for (final question in round) question.id]);
       }
 
-      final counts = [for (final e in bank.questions) e.askedCount];
+      final counts = [for (final question in bank.questions) question.askedCount];
       expect(counts.reduce(max) - counts.reduce(min), lessThanOrEqualTo(1));
       expect(counts.reduce((a, b) => a + b), 50 * 3);
     });
@@ -83,7 +81,7 @@ void main() {
 
       final orders = {
         for (var i = 0; i < 12; i++)
-          bank.drawRound(random: rng).map((e) => e.id).join(),
+          bank.drawRound(random: rng).map((question) => question.id).join(),
       };
 
       expect(orders.length, greaterThan(1));
@@ -120,7 +118,7 @@ void main() {
 
       final restored = QuizBank.decode(bank.encode());
 
-      expect(restored.questions.map((e) => e.id), ['a', 'b']);
+      expect(restored.questions.map((question) => question.id), ['a', 'b']);
       expect(restored.questions.first.askedCount, 3);
       expect(restored.secondsPerQuestion, 20);
       expect(restored.questionsPerRound, 8);
@@ -129,11 +127,11 @@ void main() {
     test('markAsked 只加到出過的那幾題', () {
       final bank = bankOf(3).markAsked(['q0', 'q2']);
 
-      expect([for (final e in bank.questions) e.askedCount], [1, 0, 1]);
+      expect([for (final question in bank.questions) question.askedCount], [1, 0, 1]);
     });
 
     test('刪題會從清單消失', () {
-      expect(bankOf(3).removing('q1').questions.map((e) => e.id), ['q0', 'q2']);
+      expect(bankOf(3).removing('q1').questions.map((question) => question.id), ['q0', 'q2']);
     });
 
     test('mediaFiles 只收實際有引用到的檔名', () {
@@ -178,58 +176,50 @@ void main() {
     });
   });
 
-  group('預設題目', () {
-    test('每一題都填完了,裝好就能直接開始', () {
-      final bank = QuizBank(questions: kSeedQuestions);
+  group('雲端題目', () {
+    final family = q('mine');
+    const cloud = QuizQuestion(
+      id: 'seedr01',
+      imageFile: 'seedr01-1a2b3c4d.jpg',
+      optionA: '甲',
+      optionB: '乙',
+      fromCloud: true,
+    );
+    const cloudFlag = QuizQuestion(
+      id: 'seedr02',
+      questionText: '雲端的題',
+      optionA: '甲',
+      optionB: '乙',
+      fromCloud: true,
+    );
 
-      expect(kSeedQuestions, hasLength(5));
-      expect(bank.playable, hasLength(kSeedQuestions.length));
+    test('接在家人的題目後面,抽題時不分來源', () {
+      final bank = QuizBank(questions: [family]).withCloud([cloudFlag]);
+
+      expect(bank.questions.map((question) => question.id), ['mine', 'seedr02']);
+      expect(bank.hasCloud, isTrue);
+      expect(bank.cloudCount, 1);
+      expect(bank.withRoundSize(5).drawRound(random: Random(1)).map((question) => question.id).toSet(),
+          {'mine', 'seedr02'});
     });
 
-    test('id 不重複,也不會跟家人新增的題目撞在一起', () {
-      final ids = kSeedQuestions.map((q) => q.id).toSet();
-
-      expect(ids, hasLength(kSeedQuestions.length));
-      expect(ids.contains(QuizQuestion.create().id), isFalse);
+    test('沒有雲端題目:hasCloud 是 false', () {
+      expect(QuizBank(questions: [family]).hasCloud, isFalse);
+      expect(QuizBank.empty().cloudCount, 0);
     });
 
-    test('媒體檔名照題目 id 的規則命名,換圖重錄才會蓋到同一個檔', () {
-      for (final question in kSeedQuestions) {
-        for (final fileName in question.mediaFiles) {
-          expect(fileName, startsWith('${question.id}_'));
-        }
-      }
+    test('copyWith 帶著來源;家人的題庫存檔裡沒有這個欄位', () {
+      expect(cloudFlag.copyWith(askedCount: 3).fromCloud, isTrue);
+      expect(cloudFlag.toJson().containsKey('fromCloud'), isFalse);
+      expect(QuizQuestion.fromJson(cloudFlag.toJson()).fromCloud, isFalse);
     });
 
-    test('空題庫會補上全部預設題目,補完就記下版本', () {
-      final seeded = QuizBank.empty().withSeeds(QuizBank.empty().missingSeeds());
+    test('缺圖的雲端題目這一輪不出,而且不算進「家人的題目缺圖」', () {
+      final bank = QuizBank(questions: [family, cloud])
+          .withMissingMedia({'seedr01-1a2b3c4d.jpg'});
 
-      expect(seeded.questions.map((q) => q.id),
-          containsAll(kSeedQuestions.map((q) => q.id)));
-      expect(seeded.seededVersion, kSeedVersion);
-      expect(seeded.missingSeeds(), isEmpty);
-    });
-
-    test('補過之後刪掉的預設題目不會自己長回來', () {
-      final seeded = QuizBank.empty().withSeeds(QuizBank.empty().missingSeeds());
-
-      expect(seeded.removing('seed1').missingSeeds(), isEmpty);
-    });
-
-    test('已經有的題目不會被補第二次', () {
-      final bank = QuizBank(questions: [kSeedQuestions.first]);
-
-      final missing = bank.missingSeeds().map((q) => q.id);
-      expect(missing, isNot(contains('seed1')));
-      expect(missing, hasLength(kSeedQuestions.length - 1));
-    });
-
-    test('舊的存檔沒有 seededVersion,讀進來會被當成還沒補過', () {
-      final old = jsonDecode(QuizBank.empty().encode()) as Map<String, Object?>;
-      old.remove('seededVersion');
-
-      expect(QuizBank.fromJson(old).seededVersion, 0);
-      expect(QuizBank.fromJson(old).missingSeeds(), hasLength(5));
+      expect(bank.playable.map((question) => question.id), ['mine']);
+      expect(bank.questionsMissingMedia, 0);
     });
   });
 
@@ -293,21 +283,47 @@ void main() {
     });
   });
 
-  group('SessionRecording', () {
-    test('編碼再解碼會拿回一樣的內容', () {
-      final recording = SessionRecording(
-        fileName: 'quiz_1.mp4',
-        recordedAt: DateTime(2026, 9, 5, 10, 30),
-        correctCount: 4,
-        total: 5,
-      );
+  group('媒體檔不見了(還原手機、從快照救回之後)', () {
+    final withImage = q('img').copyWith(imageFile: 'img_image.jpg');
+    final withAudio = q('aud').copyWith(audioFile: 'aud_audio.m4a');
+    final both = q('both').copyWith(imageFile: 'both_image.jpg', audioFile: 'both_audio.m4a');
+    final missingAll = {'img_image.jpg', 'aud_audio.m4a', 'both_image.jpg', 'both_audio.m4a'};
 
-      final restored = SessionRecording.fromJson(
-          jsonDecode(jsonEncode(recording.toJson())) as Map<String, Object?>);
+    test('缺圖的題目這一輪不出;缺錄音的照出,出題時沒有錄音', () {
+      final bank = QuizBank(
+        questions: [withImage, withAudio, both, q('plain')],
+        questionsPerRound: 10,
+      ).withMissingMedia(missingAll);
 
-      expect(restored.fileName, 'quiz_1.mp4');
-      expect(restored.dateLabel, '2026/09/05 10:30');
-      expect(restored.scoreLabel, '答對 4 / 5 題');
+      expect(bank.playable.map((question) => question.id), ['aud', 'plain']);
+      expect(bank.roundSize, 2);
+      final round = bank.drawRound(random: Random(1));
+      expect(round.map((question) => question.id).toSet(), {'aud', 'plain'});
+      expect(round.every((question) => !question.hasAudio), isTrue, reason: '錄音不見了就不播');
+      expect(bank.questionsMissingMedia, 3);
+    });
+
+    test('檔案都在時跟原本一樣,錄音照播', () {
+      final bank = QuizBank(questions: [withImage, withAudio, both], questionsPerRound: 10);
+
+      expect(bank.playable, hasLength(3));
+      expect(bank.questionsMissingMedia, 0);
+      expect(bank.drawRound(random: Random(1)).where((question) => question.hasAudio), hasLength(2));
+    });
+
+    test('題目全部缺圖:不能開始,跟題庫空的時候一樣', () {
+      final bank = QuizBank(questions: [withImage]).withMissingMedia({'img_image.jpg'});
+
+      expect(bank.canPlay, isFalse);
+      expect(bank.drawRound(random: Random(1)), isEmpty);
+    });
+
+    test('缺的檔名不寫進存檔,改題庫時也帶著', () {
+      final bank = QuizBank(questions: [withImage]).withMissingMedia({'img_image.jpg'});
+
+      expect(QuizBank.decode(bank.encode()).missingMedia, isEmpty);
+      expect(bank.withSeconds(30).missingMedia, {'img_image.jpg'});
+      expect(bank.questions.single.imageFile, 'img_image.jpg');
     });
   });
 }

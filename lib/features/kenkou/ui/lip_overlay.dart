@@ -10,6 +10,7 @@ class LipOverlayPainter extends CustomPainter {
 
   final bool matched;
 
+
   @override
   void paint(Canvas canvas, Size size) {
     final outer = frame.outerLip;
@@ -30,7 +31,7 @@ class LipOverlayPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
-        ..color = (matched ? kAccentGreen : Colors.white).withValues(alpha: 0.95),
+        ..color = (matched ? kCameraAccent : Colors.white).withValues(alpha: 0.95),
     );
   }
 

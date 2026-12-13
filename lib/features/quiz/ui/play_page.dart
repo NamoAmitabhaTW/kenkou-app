@@ -1,23 +1,22 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:face_mesh/face_mesh.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/media/audio_session.dart';
-import '../../../core/media/recording_store.dart';
-import '../../../core/media/screen_capture_notice.dart';
-import '../../../core/media/session_recorder.dart';
-import '../../../core/ui/overlays.dart';
+import '../../../core/debug_log.dart';
+import '../../../core/history/activity_details.dart';
+import '../../../core/history/activity_log.dart';
+import '../../../core/history/activity_record.dart';
+import '../../../core/history/activity_tracker.dart';
+import '../../../core/storage/activity_logs.dart';
+import '../../../core/ui/app_theme.dart';
 import '../domain/question.dart';
-import 'play_hud.dart';
+import 'question_view.dart';
 import 'play_result_view.dart';
 import 'question_intro.dart';
 import '../data/quiz_store.dart';
 
 enum QuizPhase {
-  preparing,
-
   intro,
 
   answering,
@@ -33,6 +32,8 @@ class QuizPlayPage extends StatefulWidget {
     required this.store,
     required this.questions,
     required this.secondsPerQuestion,
+    this.activityLog,
+    this.player,
   });
 
   final QuizStore store;
@@ -41,16 +42,26 @@ class QuizPlayPage extends StatefulWidget {
 
   final int secondsPerQuestion;
 
+  final ActivityLog? activityLog;
+
+  final AudioPlayer? player;
+
   @override
   State<QuizPlayPage> createState() => _QuizPlayPageState();
 }
 
 class _QuizPlayPageState extends State<QuizPlayPage> {
-  final _player = AudioPlayer();
-  final _recorder = SessionRecorder(kind: RecordingKind.quiz);
+  late final _player = widget.player ?? AudioPlayer();
+
+  late final _activity = ActivityTracker(ActivityType.quiz,
+      log: widget.activityLog ?? ActivityLogs.shared);
+
+  int _answered = 0;
+
+  int _reached = 0;
 
   int _index = 0;
-  QuizPhase _phase = QuizPhase.preparing;
+  QuizPhase _phase = QuizPhase.intro;
   int _correctCount = 0;
   int _remaining = 0;
 
@@ -59,12 +70,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   Timer? _countdown;
   Timer? _advance;
 
-  String? _directory;
-  bool _cameraReady = false;
-
-  bool _savingVideo = true;
-
-  String? _videoPath;
+  QuizMediaDirs? _dirs;
 
   QuizQuestion get _question => widget.questions[_index];
 
@@ -75,41 +81,38 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   @override
   void initState() {
     super.initState();
-    _boot();
+    _loadDirs();
   }
 
-  Future<void> _boot() async {
-    _directory = (await widget.store.directory()).path;
-
-    try {
-      await FaceMesh.start(detect: false);
-      _cameraReady = true;
-    } catch (_) {
-      _cameraReady = false;
-    }
-
-    if (!mounted) return;
-    await ScreenCaptureNotice.showIfNeeded(context);
-    if (!mounted) return;
-
-    await AudioSession.allowPlaybackWhileRecording();
-    await _recorder.start();
-
-    if (!mounted) return;
-    setState(() => _phase = QuizPhase.intro);
+  Future<void> _loadDirs() async {
+    final dirs = await widget.store.mediaDirs();
+    if (mounted) setState(() => _dirs = dirs);
   }
 
   @override
   void dispose() {
+    if (_answered > 0) _logActivity(finished: false);
+    final asked = [for (final question in widget.questions.take(_reached)) question.id];
+    if (asked.isNotEmpty) {
+      unawaited(widget.store.markAsked(asked).then<void>(
+          (_) {}, onError: (Object e) => debugLog('QUIZ', '記不下出過的題目:$e')));
+    }
     _countdown?.cancel();
     _advance?.cancel();
     _player.dispose();
-    _recorder.discard();
-    FaceMesh.stop();
     super.dispose();
   }
 
+  void _logActivity({required bool finished}) => _activity.finish(
+        finished: finished,
+        done: _correctCount,
+        total: _total,
+        details: {ActivityDetails.answered: _answered},
+      );
+
   void _beginAnswering() {
+    _activity.start();
+    _reached = _index + 1;
     setState(() {
       _phase = QuizPhase.answering;
       _selected = null;
@@ -131,7 +134,11 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   Future<void> _playQuestionAudio() async {
     final fileName = _question.audioFile;
     if (fileName == null) return;
-    await _player.play(DeviceFileSource(await widget.store.resolve(fileName)));
+    try {
+      await _player.play(DeviceFileSource(await widget.store.resolve(fileName)));
+    } catch (e) {
+      debugLog('QUIZ', '題目錄音播不出來:$e');
+    }
   }
 
   void _submit(int? option) {
@@ -143,13 +150,14 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     setState(() {
       _selected = option;
       _phase = QuizPhase.feedback;
+      _answered++;
       if (option == _question.correctOption) _correctCount++;
     });
 
     _advance = Timer(Duration(milliseconds: _isCorrect ? 1800 : 2600), _next);
   }
 
-  Future<void> _next() async {
+  void _next() {
     if (!mounted) return;
 
     if (_index < _total - 1) {
@@ -161,24 +169,15 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     }
 
     setState(() => _phase = QuizPhase.done);
-
-    final path = await _recorder.finish(score: _correctCount, total: _total);
-    await AudioSession.restorePlaybackOnly();
-
-    if (!mounted) return;
-    setState(() {
-      _videoPath = path;
-      _savingVideo = false;
-    });
+    _logActivity(finished: true);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: kPageBackground,
       body: SafeArea(
         child: switch (_phase) {
-          QuizPhase.preparing => const PreparingView(),
           QuizPhase.intro => QuestionIntro(
               key: ValueKey(_index),
               index: _index,
@@ -188,20 +187,14 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
               question: _question,
               index: _index,
               phase: _phase,
-              directory: _directory,
-              cameraReady: _cameraReady,
-              isRecording: _recorder.isRecording,
+              imagePath: _dirs?.imagePath(_question),
               remainingSeconds: _remaining,
               totalSeconds: widget.secondsPerQuestion,
               selected: _selected,
               onAnswer: _submit,
+              onExit: () => Navigator.pop(context),
             ),
-          QuizPhase.done => QuizResultView(
-              correctCount: _correctCount,
-              total: _total,
-              savingVideo: _savingVideo,
-              videoPath: _videoPath,
-            ),
+          QuizPhase.done => QuizResultView(correctCount: _correctCount),
         },
       ),
     );

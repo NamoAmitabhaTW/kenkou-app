@@ -1,8 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Release builds need network access (Gemini Live, drawing, Firebase); declared
+         explicitly instead of relying on the Firebase plugins. Debug and profile
+         manifests declare it separately. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Needed by gal to save drawings to the gallery on Android 10 (API 29) and lower.
+         camera (CameraX) also declares it with maxSdkVersion 28, which conflicts on
+         merge; tools:replace keeps 29. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"
+        tools:replace="android:maxSdkVersion" />
+
     <application
         android:label="健口動一動"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

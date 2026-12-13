@@ -8,9 +8,6 @@ class KenkouSettingsStore extends JsonFileStore<KenkouSettings> {
   String get folder => 'kenkou';
 
   @override
-  String get fileName => 'settings.json';
-
-  @override
   KenkouSettings get defaults => const KenkouSettings();
 
   @override

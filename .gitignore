@@ -1,8 +1,3 @@
-# ==============================================================================
-# Flutter 專案 .gitignore(Android + iOS 雙平台,macOS 開發環境)
-# 原則:凡是「工具可重新產生」或「機器/開發者專屬」或「機密」的檔案都不進版控。
-# ==============================================================================
-
 # ------------------------------------------------------------------------------
 # Flutter / Dart / Pub
 # ------------------------------------------------------------------------------
@@ -17,22 +12,23 @@ build/
 **/ios/Flutter/.last_build_id
 migrate_working_dir/
 
-# 應用程式(app)的 pubspec.lock 要進版控,確保評審端能重現相同依賴版本。
-# 但 packages/ 底下的 local plugin 屬於 library package,依 Dart 官方慣例不鎖版本。
+# The app commits pubspec.lock for reproducible builds; local plugins under packages/ are libraries and, per Dart convention, do not.
 packages/*/pubspec.lock
 packages/*/.dart_tool/
 packages/*/.packages
 
-# 測試覆蓋率報告
+# Coverage
 coverage/
 *.lcov
-test/failures/            # golden test 失敗時產生的差異圖
 
-# Symbolication / Obfuscation(release 產出的符號檔,含還原資訊,不應公開)
+# Golden test failure diffs
+test/failures/
+
+# Symbolication / obfuscation maps from release builds (do not publish)
 app.*.symbols
 app.*.map.json
 
-# FVM(Flutter Version Management)本機 SDK 快取;.fvmrc / .fvm/fvm_config.json 要保留
+# FVM SDK cache (keep .fvmrc and .fvm/fvm_config.json)
 .fvm/flutter_sdk
 .fvm/versions
 
@@ -45,9 +41,9 @@ app.*.map.json
 **/android/captures/
 **/android/gradlew
 **/android/gradlew.bat
-**/android/local.properties          # 內含本機 SDK 絕對路徑
+**/android/local.properties
 **/android/**/GeneratedPluginRegistrant.java
-**/android/key.properties            # 簽章設定
+**/android/key.properties
 **/android/**/.cxx/
 *.class
 *.dex
@@ -58,10 +54,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# 簽章金鑰:絕對不可進版控
+# Signing keys (never commit)
 *.jks
 *.keystore
 *.p12
+*.p8
+*.pem
+*.key
 
 # ------------------------------------------------------------------------------
 # iOS / Xcode / CocoaPods
@@ -92,18 +91,18 @@ app.*.map.json
 **/ios/ServiceDefinitions.json
 **/ios/**/profile
 
-# 例外:Xcode 範本預設設定要保留
+# Keep Xcode default settings
 !**/ios/**/default.mode1v3
 !**/ios/**/default.mode2v3
 !**/ios/**/default.pbxuser
 !**/ios/**/default.perspectivev3
 
-# CocoaPods:Podfile 與 Podfile.lock 進版控,Pods/ 由 pod install 還原
+# CocoaPods: commit Podfile and Podfile.lock; Pods/ is restored by pod install
 **/Pods/
 **/.symlinks/
 Podfile.lock.bak
 
-# Xcode 使用者專屬狀態(視窗配置、breakpoint、scheme)
+# Xcode per-user state (window layout, breakpoints, schemes)
 xcuserdata/
 **/*.xcuserstate
 **/*.xcuserdatad/
@@ -117,7 +116,7 @@ xcuserdata/
 **/.build/
 Carthage/Build/
 
-# 佈建與憑證:絕對不可進版控
+# Provisioning profiles and certificates (never commit)
 *.mobileprovision
 *.provisionprofile
 *.cer
@@ -126,14 +125,14 @@ Carthage/Build/
 *.dSYM.zip
 *.dSYM
 
-# fastlane(若之後導入 CI 出包)
+# fastlane
 **/fastlane/report.xml
 **/fastlane/Preview.html
 **/fastlane/screenshots/**/*.png
 **/fastlane/test_output
 
 # ------------------------------------------------------------------------------
-# IDE / 編輯器
+# IDE / Editors
 # ------------------------------------------------------------------------------
 # IntelliJ IDEA / Android Studio
 *.iml
@@ -141,19 +140,19 @@ Carthage/Build/
 *.iws
 .idea/
 
-# VS Code:launch.json / settings.json 若要共用可改為只忽略下面兩行
+# VS Code: only launch.json and extensions.json are shared
 .vscode/*
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# 其他編輯器
+# Other editors
 .atom/
 .history/
 *.swp
 *~
 
 # ------------------------------------------------------------------------------
-# macOS / 作業系統雜項
+# macOS / OS files
 # ------------------------------------------------------------------------------
 .DS_Store
 .DS_Store?
@@ -166,22 +165,31 @@ ehthumbs.db
 Thumbs.db
 
 # ------------------------------------------------------------------------------
-# 機密資訊 / 環境變數
+# Secrets / environment
 # ------------------------------------------------------------------------------
-# --dart-define-from-file 用的設定、API 金鑰等一律不進版控;
-# 請另外提供 .env.example 或 dart_defines.example.json 供評審複製。
+# --dart-define-from-file config and API keys (see dart_defines.example.json)
 .env
 .env.*
 !.env.example
 secrets.json
 dart_defines.json
+# Service account keys (GCP, Firebase Admin SDK)
+service-account*.json
+serviceAccount*.json
+*-adminsdk-*.json
+# Local config for Cloud Functions, Cloudflare Worker, and Cloud Run
+functions/.runtimeconfig.json
+.dev.vars
+cloud/stt-stream/env.yaml
+# Firebase project alias (created by firebase use --add)
+.firebaserc
 **/google-services.json
 **/GoogleService-Info.plist
 firebase_options.dart
 .firebase/
 
 # ------------------------------------------------------------------------------
-# 暫存檔 / 產出物
+# Temporary files / build output
 # ------------------------------------------------------------------------------
 *.log
 *.pyc

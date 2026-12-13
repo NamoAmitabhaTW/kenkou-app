@@ -2,7 +2,7 @@ name: futuremode2026
 description: "給長輩的口腔與認知訓練:健口操、快問快答、吃金幣。"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 0.5.0+1
 
 environment:
   sdk: ^3.9.2
@@ -11,50 +11,59 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
-
-  # 專案內的 local plugin:MediaPipe Face Landmarker 的 iOS / Android 橋接
   face_mesh:
     path: packages/face_mesh
-
-  # 專案內的 local plugin:螢幕錄製(iOS ReplayKit / Android MediaProjection)
-  screen_capture:
-    path: packages/screen_capture
 
   record: ^6.2.1
   audioplayers: ^6.7.1
   image_picker: ^1.2.2
   path_provider: ^2.1.5
   share_plus: ^12.0.2
-  video_player: ^2.10.1
-  sherpa_onnx: ^1.13.7
+  firebase_core: ^4.15.0
+  firebase_app_check: ^0.4.8
+  firebase_auth: ^6.7.0
+  cloud_functions: ^6.5.0
+  gal: ^2.3.3
+  camera: ^0.12.0
+  live_audio:
+    path: packages/live_audio
+  drift: ^2.31.0
+  drift_flutter: ^0.2.8
+  sqlite3: ^2.6.0
+  sqlite3_flutter_libs: ^0.5.42
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+
   flutter_lints: ^5.0.0
 
-  # test/architecture_test.dart 用來正規化 import 路徑。
   path: ^1.9.0
+  drift_dev: ^2.31.0
+  build_runner: ^2.15.1
 
 flutter:
   uses-material-design: true
+  config:
+    enable-swift-package-manager: false
 
   assets:
-    # 快問快答的預設題目,第一次讀題庫時由 QuizStore 複製進沙盒。
-    - assets/quiz/seed1_image.jpg
-    - assets/quiz/seed1_audio.m4a
-    - assets/quiz/seed2_image.jpg
-    - assets/quiz/seed2_audio.m4a
-    - assets/quiz/seed3_audio.m4a
-    - assets/quiz/seed4_audio.m4a
-    - assets/quiz/seed5_audio.m4a
+    - assets/music/
+    - assets/music/voice/
 
-    # パタカラ 語音辨識用的 sherpa-onnx 德文串流 ASR 模型與熱詞,見 assets/asr/README.md。
-    - assets/asr/de/encoder.onnx
-    - assets/asr/de/decoder.onnx
-    - assets/asr/de/joiner.onnx
-    - assets/asr/de/tokens.txt
-    - assets/asr/de/bpe.vocab
-    - assets/asr/de/hotwords.txt
+    - assets/kenkou/voice/
+
+    - assets/kenkou/demo/
+
+    - assets/games/
+
+    - assets/ai/
+
+    - assets/angpiau/
+

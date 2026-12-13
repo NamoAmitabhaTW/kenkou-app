@@ -17,10 +17,25 @@ final class PreviewUIView: UIView {
         backgroundColor = .black
         previewLayer.session = CameraSession.shared.session
         previewLayer.videoGravity = .resizeAspectFill
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(cameraDidStartRunning),
+                                               name: CameraSession.didStartRunning,
+                                               object: nil)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func cameraDidStartRunning() {
+        previewLayer.session = nil
+        previewLayer.session = CameraSession.shared.session
+        connectionConfigured = false
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {

@@ -100,6 +100,26 @@ void main() {
         reason: 'domain 是純 Dart 的判定規則,要能不開模擬器就測');
   });
 
+  test('活動紀錄的型別與規則(core/history)是純 Dart,不碰檔案、畫面,也不看存檔怎麼做', () {
+    final banned = RegExp(
+        r"flutter/material\.dart|flutter/widgets\.dart|dart:io|path_provider");
+    final offenders = <String>[];
+    for (final entity in Directory('lib/core/history').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final from = p.relative(entity.path, from: 'lib');
+      for (final line in entity.readAsLinesSync()) {
+        if (line.trimLeft().startsWith('import') && banned.hasMatch(line)) {
+          offenders.add('$from → ${line.trim()}');
+        }
+      }
+      for (final target in graph[from] ?? const <String>[]) {
+        if (!target.startsWith('core/history/')) offenders.add('$from → $target');
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: '各功能只依賴 ActivityLog 介面;存檔換做法(例如換成資料庫)不用改它們');
+  });
+
   test('data 不往 ui 看', () {
     final offenders = <String>[];
     graph.forEach((from, targets) {
@@ -113,13 +133,30 @@ void main() {
     expect(offenders, isEmpty, reason: '持久化不該知道畫面長什麼樣');
   });
 
+  test('ui 不直接碰資料庫與檔案位置', () {
+    final banned = RegExp(r"app_database|package:drift|path_provider|sqlite3");
+    final offenders = <String>[];
+    for (final entity in libDir.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final from = p.relative(entity.path, from: 'lib');
+      if (layerOf(from) != 'ui') continue;
+      for (final line in entity.readAsLinesSync()) {
+        if (line.trimLeft().startsWith('import') && banned.hasMatch(line)) {
+          offenders.add('$from → ${line.trim()}');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: '存檔的位置與格式放在 data（或 core/storage),ui 只拿結果');
+  });
+
   test('每個 feature 都有 domain / data / ui 三層,沒有散落在外的檔案', () {
-    for (final feature in ['kenkou', 'quiz', 'pacman']) {
+    for (final feature in ['kenkou', 'quiz', 'pacman', 'live_chat', 'rhythm', 'records']) {
       final dir = Directory('lib/features/$feature');
       final strays = dir
           .listSync()
           .whereType<File>()
-          .map((f) => p.basename(f.path))
+          .map((file) => p.basename(file.path))
           .toList();
       expect(strays, isEmpty, reason: '$feature 底下的檔案要放進三層之一');
 

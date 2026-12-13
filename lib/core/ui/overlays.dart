@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'adaptive_layout.dart';
 import 'app_theme.dart';
 
 class ScrimGradient extends StatelessWidget {
   const ScrimGradient({
     super.key,
-    this.topAlpha = 0.5,
-    this.bottomAlpha = 0.6,
+    this.topAlpha = 0.35,
+    this.bottomAlpha = 0.45,
     this.stops = const [0.0, 0.35, 0.75],
   });
 
@@ -23,36 +24,13 @@ class ScrimGradient extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Colors.black.withValues(alpha: topAlpha),
-              Colors.transparent,
-              Colors.black.withValues(alpha: bottomAlpha),
+              Colors.white.withValues(alpha: topAlpha),
+              Colors.white.withValues(alpha: 0),
+              Colors.white.withValues(alpha: bottomAlpha),
             ],
             stops: stops,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class RecordingBadge extends StatelessWidget {
-  const RecordingBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.black54,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.fiber_manual_record, size: 12, color: kAlertRed),
-          SizedBox(width: 6),
-          Text('錄影中', style: TextStyle(fontSize: 13, color: Colors.white70)),
-        ],
       ),
     );
   }
@@ -74,12 +52,12 @@ class PreparingView extends StatelessWidget {
           const Text(
             '準備中…',
             style: TextStyle(
-                fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
+                fontSize: 22, fontWeight: FontWeight.w700, color: kInk),
           ),
           if (detail != null) ...[
             const SizedBox(height: 8),
             Text(detail!,
-                style: const TextStyle(color: Colors.white54, fontSize: 15)),
+                style: const TextStyle(color: kInkSoft, fontSize: 17)),
           ],
         ],
       ),
@@ -114,7 +92,9 @@ class ThumbOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.thumb_up, size: 88, color: Colors.white),
+                Icon(Icons.thumb_up,
+                    size: 88 * ScreenLayout.of(context).scale,
+                    color: Colors.white),
                 const SizedBox(height: 10),
                 Text(text,
                     style: const TextStyle(
@@ -147,29 +127,32 @@ class CalibrationOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.black,
+      color: kPageBackground,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(headline,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 56,
-                      fontWeight: FontWeight.w900,
-                      height: 1.1)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(headline,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: kInk,
+                        fontSize: 56,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1)),
+              ),
               const SizedBox(height: 32),
               SizedBox(
-                width: 220,
+                width: 220 * ScreenLayout.of(context).scale,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 12,
-                    backgroundColor: Colors.white12,
+                    backgroundColor: kBorder,
                     valueColor: const AlwaysStoppedAnimation(kAccentGreen),
                   ),
                 ),
@@ -179,7 +162,7 @@ class CalibrationOverlay extends StatelessWidget {
                 const Text('沒有偵測到臉,請面對手機',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        color: Colors.redAccent,
+                        color: kAlertRed,
                         fontSize: 24,
                         fontWeight: FontWeight.w700)),
               ],
@@ -199,18 +182,18 @@ class CameraErrorOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.black87,
+      color: kPageBackground,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.videocam_off, color: Colors.white38, size: 56),
+              const Icon(Icons.videocam_off, color: kInkMuted, size: 56),
               const SizedBox(height: 16),
               Text(message,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 16)),
+                  style: const TextStyle(color: kInkSoft, fontSize: 18)),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.pop(context),

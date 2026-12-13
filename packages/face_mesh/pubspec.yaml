@@ -1,5 +1,5 @@
 name: face_mesh
-description: On-device face landmark / blendshape stream backed by MediaPipe Face Landmarker.
+description: On-device face landmarks, blendshapes, and pose landmarks backed by MediaPipe Face and Pose Landmarkers.
 version: 0.0.1
 publish_to: 'none'
 

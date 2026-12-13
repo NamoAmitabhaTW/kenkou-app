@@ -1,0 +1,138 @@
+{
+  "id": "move1",
+  "title": "動一動①",
+  "music": "assets/music/move1_bgm.m4a",
+  "duration": 78.118,
+  "generation": {
+    "estimated": false,
+    "estimatedClips": [],
+    "estimateRule": "每個中文字 0.3 秒＋0.3 秒；v09 固定 5 秒"
+  },
+  "voices": [
+    {
+      "at": 3.0,
+      "clip": "v13",
+      "duration": 4.25
+    },
+    {
+      "at": 7.55,
+      "clip": "v14",
+      "duration": 1.185
+    },
+    {
+      "at": 13.035,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 16.636,
+      "clip": "v15",
+      "duration": 1.324
+    },
+    {
+      "at": 22.26,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 25.861,
+      "clip": "v17",
+      "duration": 1.44
+    },
+    {
+      "at": 31.601,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 35.202,
+      "clip": "v18",
+      "duration": 4.97
+    },
+    {
+      "at": 43.472,
+      "clip": "v19",
+      "duration": 1.858
+    },
+    {
+      "at": 49.63,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 53.231,
+      "clip": "v17",
+      "duration": 1.44
+    },
+    {
+      "at": 58.971,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 62.572,
+      "clip": "v18",
+      "duration": 3.976,
+      "rate": 1.25
+    },
+    {
+      "at": 69.848,
+      "clip": "v23",
+      "duration": 4.97,
+      "show": "平平安安一級棒"
+    }
+  ],
+  "cues": [
+    {
+      "move": "raiseLeft",
+      "start": 7.55,
+      "end": 13.035,
+      "kind": "once",
+      "text": "舉左手"
+    },
+    {
+      "move": "raiseRight",
+      "start": 16.636,
+      "end": 22.26,
+      "kind": "once",
+      "text": "舉右手"
+    },
+    {
+      "move": "armsOpen",
+      "start": 25.861,
+      "end": 31.601,
+      "kind": "once",
+      "text": "張開雙臂"
+    },
+    {
+      "move": "clap",
+      "start": 35.202,
+      "end": 43.472,
+      "kind": "count",
+      "count": 2,
+      "text": "拍手、拍手、拍拍手"
+    },
+    {
+      "move": "raiseBoth",
+      "start": 43.472,
+      "end": 49.63,
+      "kind": "once",
+      "text": "雙手舉高高"
+    },
+    {
+      "move": "armsOpen",
+      "start": 53.231,
+      "end": 58.971,
+      "kind": "once",
+      "text": "張開雙臂"
+    },
+    {
+      "move": "clap",
+      "start": 62.572,
+      "end": 69.848,
+      "kind": "count",
+      "count": 2,
+      "text": "拍手、拍手、拍拍手"
+    }
+  ]
+}

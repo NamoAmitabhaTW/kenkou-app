@@ -24,14 +24,20 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FirebaseAppCheckTokenAutoRefreshEnabled</key>
+	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>需要使用前鏡頭來偵測健口操的嘴型動作</string>
+	<string>用來看健口操和動一動的動作，家人出題時也可以拍照。家中尋寶按「給平安看」時，會拍一張寶物的畫面傳給 Google Gemini。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>需要麥克風來錄製給家人的題目,以及在健口操時聽你說的パタカラ</string>
+	<string>用說的玩小遊戲、做健口操的發音體操、和平安聊天，家人出題時也可以錄音。小遊戲和發音體操念的聲音會傳給 Google 語音辨識，和平安聊天的聲音會傳給 Google Gemini。</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>把平安畫的圖、回憶卡片和健口操的獎狀存到相簿。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>需要讀取相簿來為題目挑選圖片</string>
+	<string>家人出題時，可以從相簿挑照片當題目；「我們的好時光」選的照片會傳給 Google Gemini 寫成文字描述。</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -41,8 +47,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

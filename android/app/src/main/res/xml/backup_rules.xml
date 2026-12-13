@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup rules for Android 11 (API 30) and lower; API 31+ uses data_extraction_rules.xml.
+  Keep excluded paths identical in both files; media/ must also match
+  supportFolders in lib/core/storage/backup_exclusion.dart
+  (checked by test/platform/backup_rules_test.dart).
+
+  Auto Backup is capped at 25 MB per app; above that the whole app is silently
+  skipped, database included. Growing media and snapshots are excluded so the
+  database (files/kenkou.sqlite) still gets backed up. Never exclude the database.
+-->
+<full-backup-content>
+    <!-- Pending gallery saves; deleted once saved -->
+    <exclude domain="file" path="media" />
+    <!-- Daily database snapshots (last 3), for local recovery only -->
+    <exclude domain="file" path="db_snapshots" />
+    <!-- Quiz photos and recordings (the database stores file names only) -->
+    <exclude domain="file" path="quiz" />
+    <!-- Cloud quiz images; re-downloaded when Quiz opens -->
+    <exclude domain="file" path="quiz_cloud" />
+    <!-- Treasure hunt photos -->
+    <exclude domain="file" path="ai/treasures" />
+    <!-- Documents: debug builds keep ~80 MB of Dart kernel here, over the cap on its own;
+         older versions also left files here (since moved to the database and files/).
+         Usually empty in release builds. -->
+    <exclude domain="root" path="app_flutter" />
+</full-backup-content>

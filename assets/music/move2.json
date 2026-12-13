@@ -1,0 +1,162 @@
+{
+  "id": "move2",
+  "title": "動一動②",
+  "music": "assets/music/move2_bgm.m4a",
+  "duration": 99.587,
+  "generation": {
+    "estimated": false,
+    "estimatedClips": [],
+    "estimateRule": "每個中文字 0.3 秒＋0.3 秒；v09 固定 5 秒"
+  },
+  "voices": [
+    {
+      "at": 3.0,
+      "clip": "v13",
+      "duration": 4.25
+    },
+    {
+      "at": 7.55,
+      "clip": "v20",
+      "duration": 1.696
+    },
+    {
+      "at": 13.546,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 17.147,
+      "clip": "v21",
+      "duration": 4.923
+    },
+    {
+      "at": 27.37,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 31.087,
+      "clip": "v22",
+      "duration": 4.993
+    },
+    {
+      "at": 41.38,
+      "clip": "v10",
+      "duration": 1.417
+    },
+    {
+      "at": 45.097,
+      "clip": "v18",
+      "duration": 4.97
+    },
+    {
+      "at": 53.367,
+      "clip": "v20",
+      "duration": 1.696
+    },
+    {
+      "at": 59.363,
+      "clip": "v17",
+      "duration": 1.44
+    },
+    {
+      "at": 65.103,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 68.704,
+      "clip": "v20",
+      "duration": 1.696
+    },
+    {
+      "at": 74.7,
+      "clip": "v17",
+      "duration": 1.44
+    },
+    {
+      "at": 80.44,
+      "clip": "v16",
+      "duration": 1.301
+    },
+    {
+      "at": 84.041,
+      "clip": "v18",
+      "duration": 3.976,
+      "rate": 1.25
+    },
+    {
+      "at": 91.317,
+      "clip": "v23",
+      "duration": 4.97,
+      "show": "平平安安一級棒"
+    }
+  ],
+  "cues": [
+    {
+      "move": "handsOnShoulders",
+      "start": 7.55,
+      "end": 13.546,
+      "kind": "once",
+      "text": "雙手摸肩膀"
+    },
+    {
+      "move": "leanLeft",
+      "start": 17.147,
+      "end": 27.37,
+      "kind": "once",
+      "text": "右手舉高高，身體往左彎"
+    },
+    {
+      "move": "leanRight",
+      "start": 31.087,
+      "end": 41.38,
+      "kind": "once",
+      "text": "左手舉高高，身體往右彎"
+    },
+    {
+      "move": "clap",
+      "start": 45.097,
+      "end": 53.367,
+      "kind": "count",
+      "count": 2,
+      "text": "拍手、拍手、拍拍手"
+    },
+    {
+      "move": "handsOnShoulders",
+      "start": 53.367,
+      "end": 59.363,
+      "kind": "once",
+      "text": "雙手摸肩膀"
+    },
+    {
+      "move": "armsOpen",
+      "start": 59.363,
+      "end": 65.103,
+      "kind": "once",
+      "text": "張開雙臂"
+    },
+    {
+      "move": "handsOnShoulders",
+      "start": 68.704,
+      "end": 74.7,
+      "kind": "once",
+      "text": "雙手摸肩膀"
+    },
+    {
+      "move": "armsOpen",
+      "start": 74.7,
+      "end": 80.44,
+      "kind": "once",
+      "text": "張開雙臂"
+    },
+    {
+      "move": "clap",
+      "start": 84.041,
+      "end": 91.317,
+      "kind": "count",
+      "count": 2,
+      "text": "拍手、拍手、拍拍手"
+    }
+  ]
+}

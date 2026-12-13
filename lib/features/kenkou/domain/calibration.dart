@@ -24,8 +24,6 @@ class CalibrationWindow {
 
   List<FaceFrame> get frames => List.unmodifiable(_frames);
 
-  bool get isDone => _done;
-
   bool add(FaceFrame frame, DateTime now) {
     if (_done) return true;
     _openedAt ??= now;

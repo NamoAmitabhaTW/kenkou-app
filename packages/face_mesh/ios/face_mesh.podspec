@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name             = 'face_mesh'
   s.version          = '0.0.1'
-  s.summary          = 'MediaPipe Face Landmarker bridge for Flutter (iOS).'
-  s.description      = 'Streams face blendshapes and head pose from the front camera to Dart.'
+  s.summary          = 'MediaPipe Face and Pose Landmarker bridge for Flutter (iOS).'
+  s.description      = 'Streams face blendshapes and head pose or body pose landmarks from one shared front camera to Dart.'
   s.homepage         = 'https://example.com'
   s.license          = { :type => 'MIT' }
   s.author           = { 'futuremode2026' => 'dev@example.com' }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup rules for Android 12 (API 31) and higher; API 30 and lower uses
+  backup_rules.xml (minSdk 24 and targetSdk 36 span both formats). Excluded paths
+  match backup_rules.xml; see that file for the reasons.
+  Both cloud-backup and device-transfer are required: a missing section falls back
+  to the default and backs up or transfers everything.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="media" />
+        <exclude domain="file" path="db_snapshots" />
+        <exclude domain="file" path="quiz" />
+        <exclude domain="file" path="quiz_cloud" />
+        <exclude domain="file" path="ai/treasures" />
+        <exclude domain="root" path="app_flutter" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="media" />
+        <exclude domain="file" path="db_snapshots" />
+        <exclude domain="file" path="quiz" />
+        <exclude domain="file" path="quiz_cloud" />
+        <exclude domain="file" path="ai/treasures" />
+        <exclude domain="root" path="app_flutter" />
+    </device-transfer>
+</data-extraction-rules>

@@ -8,3 +8,12 @@ enum Syllable {
 
   final String label;
 }
+
+class SyllableHit {
+  const SyllableHit(this.syllable, this.char, this.onset, {this.unknown = false});
+  final Syllable syllable;
+  final String char;
+  final DateTime onset;
+
+  final bool unknown;
+}
